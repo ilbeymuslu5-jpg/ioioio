@@ -71,7 +71,7 @@ button:focus-visible{outline:2px solid var(--glow);outline-offset:3px}
   width:min(88vw,380px);display:flex;flex-direction:column;gap:6px;transition:opacity .45s ease,transform .45s ease}
 #toast.fade{opacity:0;transform:translate(-50%,-44%)}
 #toast .t1{font-family:var(--display);font-style:italic;font-size:clamp(30px,9vw,44px);line-height:1.05;text-shadow:0 0 22px rgba(127,245,224,.4),0 2px 10px rgba(0,0,0,.6)}
-#toast .t2{font-weight:800;font-size:16px;letter-spacing:.03em;text-shadow:0 1px 8px rgba(0,0,0,.8);font-variant-numeric:tabular-nums}
+#toast .t2{font-weight:800;font-size:19px;letter-spacing:.03em;text-shadow:0 1px 8px rgba(0,0,0,.8);font-variant-numeric:tabular-nums}
 #toast .t3{font-size:15px;color:var(--ink-dim);text-shadow:0 1px 8px rgba(0,0,0,.9);text-wrap:balance}
 #toast .t3 b{color:var(--pearl);font-family:var(--display);font-style:italic;font-weight:400;font-size:17px}
 #toast .t4{margin-top:10px;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--glow);opacity:.85;animation:breathe 2.4s ease-in-out infinite}
@@ -83,6 +83,18 @@ button:focus-visible{outline:2px solid var(--glow);outline-offset:3px}
 #skyUi p{margin:0;color:var(--ink-dim);font-size:14px;max-width:34ch;text-wrap:balance}
 #skyClose{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);left:50%;transform:translateX(-50%)}
 
+#taps{display:flex;gap:6px;justify-content:center}
+#taps i{width:11px;height:11px;border-radius:50%;background:var(--glow);box-shadow:0 0 8px var(--glow);transition:all .25s ease}
+#taps i.used{background:transparent;box-shadow:none;border:1.5px solid rgba(233,242,246,.35);width:8px;height:8px;margin:1.5px}
+#hand{position:fixed;width:0;height:0;pointer-events:none;z-index:5}
+#hand svg{position:absolute;left:-6px;top:4px;width:56px;height:56px;animation:tapme 1.3s ease-in-out infinite;filter:drop-shadow(0 4px 10px rgba(0,0,0,.6))}
+#hand .rg{position:absolute;left:-30px;top:-30px;width:60px;height:60px;border-radius:50%;border:2px solid var(--glow);animation:ringme 1.3s ease-out infinite}
+#hand span{position:absolute;left:50%;top:70px;transform:translateX(-50%);white-space:nowrap;font-weight:800;font-size:20px;color:var(--ink);text-shadow:0 0 14px rgba(127,245,224,.8),0 2px 6px rgba(0,0,0,.8);letter-spacing:.02em}
+@keyframes tapme{0%,100%{transform:translate(14px,18px)}45%{transform:translate(0,0) scale(.92)}55%{transform:translate(0,0) scale(.92)}}
+@keyframes ringme{0%,40%{transform:scale(.2);opacity:0}50%{opacity:1}100%{transform:scale(1.6);opacity:0}}
+.howto{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:0;padding:0;list-style:none;font-size:14px;font-weight:700;color:var(--ink)}
+.howto li{display:flex;align-items:center;gap:6px}
+.howto b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:rgba(127,245,224,.18);color:var(--glow);font-size:12px}
 @media (prefers-reduced-motion:reduce){.overlay,#toast,.bar i{transition:none}#toast .t4{animation:none}}
 </style>
 
@@ -95,6 +107,7 @@ button:focus-visible{outline:2px solid var(--glow);outline-offset:3px}
   <div id="prog" aria-live="polite">
     <div id="progTxt"><small id="progLbl">Dalga 1</small><span id="progNum">0 / 3</span></div>
     <div class="bar" id="barWrap"><i id="progBar"></i><b id="progMark"></b></div>
+    <div id="taps" aria-label="Kalan dokunuş"></div>
   </div>
   <div class="hud-r">
     <button class="ic" id="btnSky" aria-label="Gökyüzüme bak">
@@ -108,10 +121,13 @@ button:focus-visible{outline:2px solid var(--glow);outline-offset:3px}
 
 <section class="overlay" id="menu">
   <h1>Yakamoz</h1>
-  <p class="tag">Denize dokun. Işık, ışığı uyandırsın; her zincir gökyüzünde bir takımyıldız olsun.</p>
+  <p class="tag">Denize dokun, ışıklar zincirleme yansın.</p>
+  <ul class="howto">
+    <li><b>1</b>Dokun</li><li><b>2</b>Zincir yayılsın</li><li><b>3</b>Hedefi tuttur</li>
+  </ul>
   <div class="btns">
-    <button class="btn primary" id="playWaves">Dalgalar<small id="waveLbl">1. dalga</small></button>
-    <button class="btn" id="playZen">Serbest yüzüş<small>Hedef yok. Sadece ışık ve ses.</small></button>
+    <button class="btn primary" id="playWaves">OYNA<small id="waveLbl">1. dalga</small></button>
+    <button class="btn" id="playZen">Serbest mod<small>Sınırsız dokunuş, hedef yok</small></button>
     <button class="btn ghost" id="openSky">Gökyüzüme bak</button>
   </div>
   <p class="stats" id="stats"></p>
@@ -122,6 +138,10 @@ button:focus-visible{outline:2px solid var(--glow);outline-offset:3px}
   <p id="skyInfo"></p>
   <button class="btn" id="skyClose">Denize dön</button>
 </section>
+
+<div id="hand" hidden><div class="rg"></div>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#e9f2f6" stroke="#04211d" stroke-width="1" stroke-linejoin="round" d="M9 2.5a1.6 1.6 0 0 1 3.2 0V10l.9-.2a1.6 1.6 0 0 1 1.9 1.3l.1.4.8-.1a1.6 1.6 0 0 1 1.8 1.3l.1.5.6-.1a1.6 1.6 0 0 1 1.9 1.5V18a5.5 5.5 0 0 1-5.5 5.5h-1.3a5.5 5.5 0 0 1-4.4-2.2L4.3 15.6a1.7 1.7 0 0 1 2.5-2.3L9 15.2z"/></svg>
+  <span>Buraya dokun!</span></div>
 
 <div id="toast" class="fade" role="status" aria-live="polite">
   <div class="t1" id="t1"></div><div class="t2" id="t2"></div><div class="t3" id="t3"></div><div class="t4" id="t4"></div>
@@ -274,7 +294,26 @@ const Audio = {
     const pan = (x / W) * 2 - 1;
     if (kind === 'jelly') { f /= 2; this.voice(f, .16, 3.2, pan); }
     else if (kind === 'pearl') { this.voice(f, .12, 4, pan); this.voice(f * 1.5, .08, 4, pan, .06); this.voice(f * 2, .06, 4, pan, .12); }
-    else this.voice(f, .13, 2.4, pan);
+    else this.voice(f, .17, 1.8, pan);
+    this.click(f * 2, pan);
+  },
+  click(f, pan) {
+    const c = this.c, t = c.currentTime;
+    const o = c.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .5, t + .08);
+    const g = c.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.09, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + .12);
+    o.connect(g); g.connect(this.dry); o.start(t); o.stop(t + .14);
+  },
+  whoosh(power) {
+    if (!this.c || save.muted) return;
+    const c = this.c, t = c.currentTime, d = .5;
+    const nb = c.createBuffer(1, Math.floor(c.sampleRate * d), c.sampleRate), nd = nb.getChannelData(0);
+    for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    const src = c.createBufferSource(); src.buffer = nb;
+    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.2;
+    bp.frequency.setValueAtTime(300, t); bp.frequency.exponentialRampToValueAtTime(3500, t + d);
+    const g = c.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.12 + .05 * power, t + .2); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    src.connect(bp); bp.connect(g); g.connect(this.dry); g.connect(this.rev); src.start(t);
+    [0, 4, 7].forEach((s, i) => this.voice(587.33 * Math.pow(2, (s + 12 * Math.min(1, Math.floor(power / 2))) / 12), .08, 1.6, 0, .05 + i * .05));
   },
   drop(x) {
     if (!this.c || save.muted) return;
@@ -298,6 +337,8 @@ let wave = 1, waveCfg = null, litWave = 0, waveChain = null;
 let plankton = [], ripples = [], bursts = [], sparks = [];
 let time = 0, last = performance.now();
 let continueFn = null, continueAt = 0, doneAt = 0;
+let tapsLeft = 3, tapsUsed = 0, goalHit = false, floaters = [], shake = 0, flash = 0;
+let combo = { n: 0, bump: -9, word: '', wordT: -9, alive: -9 };
 const pendingStars = new Set();
 const MAX_STARS = 2400;
 const conAnim = new Map();  // constellation index -> birth time (for line drawing)
@@ -306,7 +347,7 @@ function breathAt(t) { return .5 - .5 * Math.cos((t / 8) * Math.PI * 2); } // 8 
 const tideMult = () => 1 + .34 * breathAt(time);
 
 function spawn(kind, fade) {
-  const sp = (kind === 'jelly' ? rand(6, 10) : rand(9, 18)) * unit;
+  const sp = (kind === 'jelly' ? rand(10, 16) : rand(16, 30)) * unit;
   plankton.push({
     kind, x: rand(18, W - 18), y: rand(seaTop() + 6, seaBottom() - 6),
     a: rand(0, Math.PI * 2), sp, r: (kind === 'jelly' ? 6.5 : kind === 'pearl' ? 5.5 : 4) * unit,
@@ -316,7 +357,7 @@ function spawn(kind, fade) {
 
 function waveParams(n) {
   const count = Math.min(20 + n * 3, 72);
-  const frac = Math.min(.08 + n * .025, .6);
+  const frac = Math.min(.22 + n * .03, .78);
   return {
     count, target: Math.max(2, Math.round(count * frac)),
     jelly: n >= 4 ? Math.min(1 + Math.floor((n - 4) / 2), 8) : 0,
@@ -325,19 +366,20 @@ function waveParams(n) {
 }
 
 const HINTS = {
-  1: 'Denize bir kez dokun.',
-  2: 'Uyanan her ışık, dokunduğu ışıkları da uyandırır.',
-  3: 'Ay dolgunlaştığında dokun: halkan büyür.',
-  4: 'Pembe denizanaları daha geniş halka yayar.',
-  6: 'Altın inci uzun süre parlar ve akor çalar.',
+  1: '3 dokunuş hakkın var. Işıkların arasına dokun.',
+  2: 'Tek dokunuşla bitirirsen 3 yıldız!',
+  3: 'Ay büyükken dokun: halkan da büyük olur.',
+  4: 'Pembe denizanası kocaman halka yapar.',
+  6: 'Altın inci uzun süre yanar.',
 };
-const CALM = ['Acele yok.', 'Nefes al… ve ver.', 'Deniz seni bekler.', 'Her zincir gökyüzüne bir iz bırakır.', 'Ayı izle.', 'Yavaş olan kazanır.', 'Dalgalar hep geri gelir.'];
+const CALM = ['Kalabalık yere dokun.', 'Ay büyükken dokun.', 'Az dokunuş = çok yıldız.', 'Zinciri izle.'];
 
 function startWave(n) {
   mode = 'wave'; wave = n; waveCfg = waveParams(n);
   plankton = plankton.filter(p => p.lit && !p.dead);   // let glowing ones finish
   ripples = ripples.filter(r => r.chain && r.chain.zen);
   litWave = 0; waveChain = null; phase = 'ready';
+  tapsLeft = 3; tapsUsed = 0; goalHit = false;
   const { count, jelly, pearl } = waveCfg;
   for (let i = 0; i < count - jelly - pearl; i++) spawn('glow', true);
   for (let i = 0; i < jelly; i++) spawn('jelly', true);
@@ -347,7 +389,8 @@ function startWave(n) {
     plankton.slice(-6 + n).forEach((p, i) => { const a = i * 1.3, d = R * (.5 + i * .35); p.x = hx + Math.cos(a) * d; p.y = clamp(hy + Math.sin(a) * d, seaTop(), seaBottom()); });
   }
   showHud(true); updateHud();
-  toast({ t1: `Dalga ${n}`, t2: `Hedef: ${waveCfg.target} ışık`, t3: HINTS[n] || CALM[n % CALM.length], hold: 2600 });
+  toast({ t1: `Dalga ${n}`, t2: `${waveCfg.target} ışık yak`, t3: HINTS[n] || CALM[n % CALM.length], hold: 2600 });
+  if (n <= 2) showHand(W / 2, (seaTop() + seaBottom()) / 2);
 }
 
 function startZen() {
@@ -356,8 +399,11 @@ function startZen() {
   toast({ t1: 'Serbest yüzüş', t2: '', t3: 'İstediğin kadar dokun. Uzun zincirler gökyüzünde kalır.', hold: 2800 });
 }
 
+function showHand(x, y) { const h = $('hand'); h.style.left = x + 'px'; h.style.top = y + 'px'; h.hidden = false; }
+function hideHand() { $('hand').hidden = true; }
+
 function toMenu() {
-  mode = 'menu'; phase = 'idle'; continueFn = null;
+  mode = 'menu'; phase = 'idle'; continueFn = null; hideHand();
   showHud(false); hideToast();
   $('menu').hidden = false; requestAnimationFrame(() => $('menu').classList.remove('fade'));
   refreshMenu();
@@ -367,8 +413,8 @@ function refreshMenu() {
   $('waveLbl').textContent = `${save.wave}. dalgadan devam`;
   if (save.wave === 1) $('waveLbl').textContent = 'Baştan başla, kolayca';
   $('stats').textContent = save.total
-    ? `${fmt(save.total)} ışık uyandırdın · ${fmt(save.cons.length)} takımyıldız`
-    : 'Otobüste, metroda, yatmadan önce. Tek parmak yeter.';
+    ? `${fmt(save.total)} ışık yaktın · ${fmt(save.cons.length)} takımyıldız`
+    : 'Tek parmakla oynanır.';
 }
 
 /* ---------- chains, ripples ---------- */
@@ -376,21 +422,21 @@ function newChain(x, y, zen) {
   return { pts: [{ x, y, parent: -1 }], lit: 0, active: 0, off: Math.floor(rand(0, 5)), zen, done: false };
 }
 function addRipple(x, y, max, depth, chain, pi, p, kind) {
-  ripples.push({ x, y, max, r: 0, t: 0, grow: .5, hold: kind === 'pearl' ? 3.2 : 1.5, fade: .8, depth, chain, pi, p, kind });
+  ripples.push({ x, y, max, r: 0, t: 0, grow: .3, hold: kind === 'pearl' ? 2.8 : 1.3, fade: .6, depth, chain, pi, p, kind });
   chain.active++;
 }
 
 function tap(x, y) {
   Audio.init();
   if (y < baseH + 6) return;
-  if (mode === 'wave' && phase !== 'ready') return;
+  if (mode === 'wave' && (phase !== 'ready' && phase !== 'running' || tapsLeft <= 0 || goalHit)) return;
   if (mode !== 'wave' && mode !== 'zen') return;
-  hideToast(true);
+  hideToast(true); hideHand();
   const chain = newChain(x, y, mode === 'zen');
   addRipple(x, y, R * tideMult(), 0, chain, 0, null, 'tap');
   for (let i = 0; i < 3; i++) bursts.push({ ring: true, x, y, r: 4 + i * 6, t: -i * .12, life: 1.6 });
   Audio.drop(x); haptic(10);
-  if (mode === 'wave') { phase = 'running'; waveChain = chain; }
+  if (mode === 'wave') { phase = 'running'; tapsLeft--; tapsUsed++; updateHud(); }
 }
 
 function ignite(p, by) {
@@ -400,7 +446,15 @@ function ignite(p, by) {
   const mult = p.kind === 'jelly' ? 1.45 : p.kind === 'pearl' ? 1.2 : 1;
   addRipple(p.x, p.y, R * mult, by.depth + 1, ch, ch.pts.length - 1, p, p.kind);
   ch.lit++;
-  if (mode === 'wave' && !ch.zen) litWave++;
+  if (mode === 'wave' && !ch.zen) {
+    litWave++;
+    if (!waveChain || ch.lit > waveChain.lit) waveChain = ch;
+    if (!goalHit && litWave >= waveCfg.target) { goalHit = true; word('HEDEF!', 1); Audio.chime(); }
+  }
+  if (floaters.length < 40) floaters.push({ x: p.x, y: p.y - 8, t: 0, txt: '+1', kind: p.kind });
+  if (ch.lit >= combo.n || time - combo.bump > .8) { combo.n = ch.lit; combo.bump = time; }
+  const MS = { 4: 'Güzel!', 8: 'Süper!', 12: 'Harika!', 18: 'Muhteşem!', 26: 'EFSANE!', 40: 'İNANILMAZ!' };
+  if (MS[ch.lit]) word(MS[ch.lit], Math.min(1 + ch.lit / 12, 3));
   p.star = save.total; save.total++;
   if (p.star < MAX_STARS) pendingStars.add(p.star);
   const col = p.kind;
@@ -411,11 +465,17 @@ function ignite(p, by) {
   persist(performance.now());
 }
 
+function word(txt, power) {
+  combo.word = txt; combo.wordT = time;
+  shake = Math.min(14, 3 + power * 3); flash = Math.min(.35, .08 + power * .07);
+  Audio.whoosh(power); haptic([20, 30, 20]);
+}
+
 function chainDone(ch) {
   ch.done = true;
   if (ch.zen && ch.lit >= 8) {
     const c = makeConstellation(ch, 0);
-    toast({ t1: `${ch.lit} ışık`, t2: '', t3: `Gökyüzüne yeni takımyıldız: <b>${c.n}</b>`, hold: 2600 });
+    toast({ t1: '', t2: '', t3: `Gökyüzüne yeni takımyıldız: <b>${c.n}</b>`, hold: 2200 });
     Audio.chime();
   }
 }
@@ -468,11 +528,14 @@ function finishWave() {
     }
     save.wave = wave + 1; save.best = Math.max(save.best, wave + 1); persist();
     Audio.chime(); haptic([12, 60, 12]);
-    toast({ t1: all ? 'Kusursuz!' : ['Sakin ve parlak.', 'Güzel bir dalga.', 'Deniz parlıyor.', 'Işık yolunu buldu.'][wave % 4], t2: `${litWave} ışık uyandı`, t3: line, t4: 'Devam etmek için dokun' });
+    const stars = tapsUsed <= 1 ? 3 : tapsUsed === 2 ? 2 : 1;
+    save.stars = save.stars || {}; save.stars[wave] = Math.max(save.stars[wave] || 0, stars); persist();
+    toast({ t1: all ? 'Kusursuz!' : ['Tamamdır!', 'Süper dalga!', 'Bravo!', 'Geçtin!'][wave % 4], t2: '★'.repeat(stars) + '☆'.repeat(3 - stars) + `  ·  ${litWave} ışık`, t3: line, t4: 'Sonraki dalga için dokun' });
+    shake = 6; flash = .25;
     armContinue(() => startWave(wave + 1));
   } else {
     persist();
-    toast({ t1: litWave >= cfg.target - 2 ? 'Az kaldı.' : 'Deniz bekler.', t2: `${litWave} / ${cfg.target} ışık`, t3: 'Bir nefes daha? Ay dolgunken dene.', t4: 'Tekrar için dokun' });
+    toast({ t1: litWave >= cfg.target - 2 ? 'Az kaldı!' : 'Olmadı', t2: `${litWave} / ${cfg.target} ışık`, t3: 'İpucu: ışıkların en kalabalık olduğu yere dokun.', t4: 'Tekrar için dokun' });
     armContinue(() => startWave(wave));
   }
 }
@@ -490,10 +553,12 @@ function updateHud() {
     $('progBar').style.width = Math.min(100, litWave / waveCfg.count * 100) + '%';
     $('progMark').style.left = (waveCfg.target / waveCfg.count * 100) + '%';
     $('progMark').hidden = false; $('barWrap').hidden = false;
+    $('taps').hidden = false;
+    $('taps').innerHTML = [0, 1, 2].map(i => `<i class="${i < tapsLeft ? '' : 'used'}"></i>`).join('');
   } else if (mode === 'zen' || (mode === 'sky' && returnMode === 'zen')) {
     $('progLbl').textContent = 'Toplam';
     $('progNum').textContent = fmt(save.total);
-    $('barWrap').hidden = true;
+    $('barWrap').hidden = true; $('taps').hidden = true;
   }
 }
 let toastTimer = 0;
@@ -596,8 +661,16 @@ function update(dt) {
   }
 
   // wave end
-  if (phase === 'running' && ripples.every(r => r.chain.zen)) { phase = 'done'; doneAt = time + .5; }
+  if (mode === 'wave' && phase === 'running' && ripples.every(r => r.chain.zen)) {
+    const anyDark = plankton.some(p => !p.lit);
+    if (goalHit || tapsLeft <= 0 || !anyDark) { phase = 'done'; doneAt = time + .6; }
+  }
   if (mode === 'wave' && phase === 'done' && time >= doneAt) finishWave();
+
+  for (const f of floaters) { f.t += dt; f.y -= 34 * dt; }
+  floaters = floaters.filter(f => f.t < .8);
+  shake = Math.max(0, shake - dt * 30); flash = Math.max(0, flash - dt * 1.2);
+  if (ripples.length) combo.alive = time;
 
   // bursts
   for (const p of bursts) {
@@ -627,6 +700,52 @@ function update(dt) {
 function rgba(c, a) { return `rgba(${c[0]},${c[1]},${c[2]},${a})`; }
 
 function draw() {
+  ctx.save();
+  if (shake > 0) ctx.translate(rand(-shake, shake) * .5, rand(-shake, shake) * .5);
+  drawScene();
+  ctx.restore();
+  drawFx();
+}
+
+function drawFx() {
+  const off = horizon - baseH;
+  ctx.save(); ctx.translate(0, off);
+  ctx.textAlign = 'center'; ctx.font = '800 15px Nunito, system-ui, sans-serif';
+  for (const f of floaters) {
+    const c = COLORS[f.kind] || COLORS.glow;
+    ctx.fillStyle = rgba(c, 1 - f.t / .8);
+    ctx.fillText(f.txt, f.x, f.y);
+  }
+  ctx.restore();
+  if (mode === 'wave' || mode === 'zen') {
+    const since = time - combo.alive;
+    const a = since < .1 ? 1 : Math.max(0, 1 - (since - .1) / .9);
+    if (combo.n >= 2 && a > 0) {
+      const pop = 1 + .35 * Math.max(0, 1 - (time - combo.bump) / .18);
+      ctx.save(); ctx.translate(W / 2, baseH + 64 + off); ctx.scale(pop, pop);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.shadowColor = 'rgba(127,245,224,.9)'; ctx.shadowBlur = 18;
+      ctx.fillStyle = `rgba(233,242,246,${a})`;
+      ctx.font = `800 ${Math.round(34 + Math.min(combo.n, 30))}px Nunito, system-ui, sans-serif`;
+      ctx.fillText(`${combo.n} ZİNCİR`, 0, 0);
+      ctx.restore();
+    }
+    const wt = time - combo.wordT;
+    if (wt < 1.3) {
+      const k = wt / 1.3, sc = wt < .15 ? .6 + 2.6 * wt : 1 + .05 * Math.sin(wt * 20) * (1 - k);
+      ctx.save(); ctx.translate(W / 2, baseH + 118 + off); ctx.scale(sc, sc); ctx.rotate(-.06);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = `italic 500 ${Math.round(Math.min(W / 7, 52))}px Fraunces, Georgia, serif`;
+      ctx.shadowColor = 'rgba(255,217,138,.95)'; ctx.shadowBlur = 22;
+      ctx.fillStyle = `rgba(255,226,160,${k < .7 ? 1 : 1 - (k - .7) / .3})`;
+      ctx.fillText(combo.word, 0, 0);
+      ctx.restore();
+    }
+  }
+  if (flash > 0) { ctx.fillStyle = `rgba(200,255,240,${flash})`; ctx.fillRect(0, 0, W, H); }
+}
+
+function drawScene() {
   const b = breathAt(time);
   const off = horizon - baseH;
 
@@ -754,7 +873,7 @@ function draw() {
       a = 1;
     } else {
       size = p.r * (p.kind === 'jelly' ? 6.4 + Math.sin(time * 1.6 + p.tw) * .8 : 5.6);
-      a = (.55 + .35 * tw) * glowMul * p.alpha;
+      a = (.7 + .3 * tw) * glowMul * p.alpha;
       if (p.kind === 'pearl') a = Math.min(1, a + .25);
     }
     ctx.globalAlpha = a;
@@ -775,14 +894,6 @@ function draw() {
     }
   }
 
-  // first-wave hint: a soft pulsing ring that says "touch here"
-  if (mode === 'wave' && phase === 'ready' && wave <= 1 && save.total < 40) {
-    const hx = W / 2, hy = (seaTop() + seaBottom()) / 2, k = (time % 1.8) / 1.8;
-    ctx.strokeStyle = rgba(COLORS.glow, .5 * (1 - k)); ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.arc(hx, hy, 10 + k * 40, 0, Math.PI * 2); ctx.stroke();
-    ctx.globalAlpha = .55 + .3 * Math.sin(time * 3);
-    ctx.drawImage(sprites.glow, hx - 14, hy - 14, 28, 28); ctx.globalAlpha = 1;
-  }
   ctx.restore();
 
   // sparks climbing to the sky (drawn above everything)
