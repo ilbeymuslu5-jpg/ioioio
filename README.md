@@ -43,6 +43,10 @@ Oyunlar arasında sol üstteki **‹ Salon** ile dönülür; akçe bakiyesi orta
 - Beş kedi yarışır; her yarışta oranlar değişir (×1,5 – ×15). Kedini seç, bahsini koy; birinci gelirse bahsin oranla çarpılır.
 
 ## İlerleme ve Çarşı
+- **Saray Yolu (aylık sezon):** oynadıkça kazanılan XP ile 30 kademe; akçe, Bakır/Gümüş/Altın sandık ve yalnızca sezona özel Hilal Tacı, Hilal Kaftanı ve "Saray Yolcusu" unvanı. Her ayın başında sıfırlanır.
+- **Kostüm setleri:** şapka ve kostümü takım giyince XP bonusu (Yeniçeri, Sipahi, Derviş, Korsan, Beyefendi, Kahveci, Denizci, Sultan, Hilal, Padişah; %5–25).
+- **Giriş takvimi:** 7 günlük görsel takvim, her gün büyüyen hediye.
+- **Salon profil kartı:** avatar, seviye halkası, ad, unvan, set bonusu, XP çubuğu ve akçe; dokununca karakter ekranı açılır.
 - **Çarşı** oyun listesinden ayrıdır (salonun alt çubuğunda): sandıklar, günlük çark, günün tezgâhı ve her zaman açık **Terzi** (kostümler).
 - Oynadıkça XP ve **seviye** (her seviyede akçe + Bakır Sandık), oyun istatistikleri.
 - **Günlük görevler** (3 görev) ve seri büyüyen **günlük hediye**.
