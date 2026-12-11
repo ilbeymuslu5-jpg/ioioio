@@ -279,29 +279,46 @@ function drawNazar(c) {
   trace(c, Array.from({ length: 8 }, (_, i) => { const a = -2.8 + i * .14; return [100 + Math.cos(a) * 70, 102 + Math.sin(a) * 68]; }), false, .6); c.stroke();
   c.globalAlpha = 1;
 }
+const CATGAZE = { x: 0, y: 0 }, CATPOSE = { earL: 0, earR: 0 };
 function drawKedi(c, blink, happy, v = 0) {
   const CV = v && typeof v === 'object' ? v : typeof CATV !== 'undefined' ? CATV[v] : { p: '#d9963c', e: ['#3a8ee6', '#e8a317'] };
   const BASE = CV.b || '#fbf8f2', LN = CV.dark ? '#d8d0c4' : INK;
   seed(303);
-  const eL = sub([[40, 100], [36, 26], [88, 66]], 12, true), eR = mirror(eL).reverse();
+  const rot = (pts, px, py, a) => { if (!a) return pts; const cs = Math.cos(a), sn = Math.sin(a); return pts.map(([x, y]) => [px + (x - px) * cs - (y - py) * sn, py + (x - px) * sn + (y - py) * cs]); };
+  const e0 = sub([[40, 100], [36, 26], [88, 66]], 12, true), i0 = sub([[50, 88], [46, 44], [76, 68]], 10, true);
+  const eL = rot(e0, 62, 86, -CATPOSE.earL), eR = rot(mirror(e0).reverse(), 138, 86, CATPOSE.earR), iL = rot(i0, 62, 86, -CATPOSE.earL), iR = rot(mirror(i0), 138, 86, CATPOSE.earR);
   wash(c, eL, BASE); wash(c, eR, BASE);
-  wash(c, sub([[50, 88], [46, 44], [76, 68]], 10, true), '#eea0ad'); wash(c, mirror(sub([[50, 88], [46, 44], [76, 68]], 10, true)), '#eea0ad');
+  for (const [ip, ex] of [[iL, eL], [iR, eR]]) { wash(c, ip, '#eea0ad'); c.save(); trace(c, ex, true, 0); c.clip(); const g = c.createLinearGradient(0, 30, 0, 100); g.addColorStop(0, 'rgba(60,20,20,.0)'); g.addColorStop(1, 'rgba(60,20,20,.28)'); c.fillStyle = g; c.fillRect(20, 10, 160, 100); c.restore(); }
   ink(c, eL, true, 3.4); ink(c, eR, true, 3.4);
   const head = ell(100, 120, 70, 60, 34);
   wash(c, head, BASE);
   if (CV.p) { c.save(); trace(c, head, true, 0); c.clip(); wash(c, ell(64, 72, 34, 22), CV.p, 2, .95); wash(c, ell(140, 70, 20, 14), CV.p2 || CV.p, 2, .8); if (CV.p2) wash(c, ell(150, 140, 24, 18), CV.p2, 2, .9); c.restore(); }
   if (CV.stripes) { c.save(); trace(c, head, true, 0); c.clip(); for (const k of [-1, 0, 1]) ink(c, [[100 + k * 16, 58], [100 + k * 18, 74], [100 + k * 15, 90]], false, 5, CV.stripes, 1); for (const [x0, x1] of [[34, 58], [166, 142]]) for (const dy of [0, 12]) ink(c, [[x0, 112 + dy], [x1, 118 + dy]], false, 4, CV.stripes, 1); c.restore(); }
   hatch(c, ell(100, 170, 64, 22), .4, 6, '#7d7468', .25);
+  { c.save(); trace(c, head, true, 0); c.clip();   // hacim: üstten ışık, alttan gölge, ağız tüyü, allık
+    let g = c.createRadialGradient(70, 84, 4, 78, 94, 80); g.addColorStop(0, 'rgba(255,250,236,.42)'); g.addColorStop(1, 'rgba(255,250,236,0)'); c.fillStyle = g; c.fillRect(20, 50, 160, 140);
+    g = c.createLinearGradient(0, 110, 0, 182); g.addColorStop(0, 'rgba(60,28,10,0)'); g.addColorStop(1, 'rgba(60,28,10,.3)'); c.fillStyle = g; c.fillRect(20, 100, 160, 90);
+    g = c.createLinearGradient(30, 0, 170, 0); g.addColorStop(0, 'rgba(60,28,10,.12)'); g.addColorStop(.3, 'rgba(60,28,10,0)'); g.addColorStop(.75, 'rgba(60,28,10,0)'); g.addColorStop(1, 'rgba(60,28,10,.22)'); c.fillStyle = g; c.fillRect(20, 50, 160, 140);
+    c.fillStyle = CV.dark ? 'rgba(255,255,255,.1)' : 'rgba(255,253,246,.6)'; for (const x of [88, 112]) { c.beginPath(); c.ellipse(x, 150, 17, 12, 0, 0, 7); c.fill(); }
+    c.fillStyle = 'rgba(236,112,128,.3)'; for (const x of [52, 148]) { c.beginPath(); c.ellipse(x, 140, 15, 9, 0, 0, 7); c.fill(); }
+    c.restore(); }
   ink(c, head, true, 4);
+  for (const sd of [1, -1]) { const T = [[33, 110], [18, 126], [32, 130], [20, 146], [38, 143], [48, 160], [60, 150], [46, 120]].map(([x, y]) => [sd > 0 ? x : 200 - x, y]); wash(c, T, BASE, .4, 1); ink(c, T.slice(0, 7), false, 3.6, LN, .5); }
   if (happy) {
     ink(c, [[60, 118], [74, 104], [88, 118]], false, 3.4); ink(c, [[112, 118], [126, 104], [140, 118]], false, 3.4);
   } else if (blink) {
     ink(c, [[60, 114], [74, 120], [88, 114]], false, 3.2); ink(c, [[112, 114], [126, 120], [140, 114]], false, 3.2);
   } else {
     [[74, CV.e[0]], [126, CV.e[1]]].forEach(([x, col]) => {
-      const e = ell(x, 112, 15, 17, 20); wash(c, e, col, 1); ink(c, e, true, 2.6, INK, .8);
-      c.fillStyle = '#111'; trace(c, ell(x, 113, 4, 12, 14), true, .5); c.fill();
-      c.fillStyle = '#fff'; trace(c, ell(x - 5, 106, 3.5, 3.5, 10), true, .4); c.fill();
+      const e = ell(x, 112, 15, 17, 20), gx = CATGAZE.x * 4, gy = CATGAZE.y * 3;
+      c.save(); trace(c, e, true, 0); c.clip();
+      const g = c.createRadialGradient(x + gx, 118 + gy, 2, x, 112, 18); g.addColorStop(0, shade(col, .45)); g.addColorStop(.55, col); g.addColorStop(1, shade(col, -.45)); c.fillStyle = g; c.fillRect(x - 18, 92, 36, 40);
+      c.strokeStyle = shade(col, -.3); c.lineWidth = 1; for (let k = 0; k < 10; k++) { const a = k * .628; c.beginPath(); c.moveTo(x + gx + Math.cos(a) * 5, 113 + gy + Math.sin(a) * 7); c.lineTo(x + gx + Math.cos(a) * 12, 113 + gy + Math.sin(a) * 14); c.stroke(); }
+      c.fillStyle = '#0d0a08'; c.beginPath(); c.ellipse(x + gx, 113 + gy, 4.4, 12, 0, 0, 7); c.fill();
+      c.fillStyle = 'rgba(20,8,0,.35)'; c.beginPath(); c.ellipse(x, 96, 18, 9, 0, 0, 7); c.fill();
+      c.restore(); ink(c, e, true, 2.6, INK, .8);
+      c.fillStyle = '#fff'; c.beginPath(); c.ellipse(x - 5 + gx * .4, 105 + gy * .4, 4.2, 3.6, -.4, 0, 7); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.8)'; c.beginPath(); c.arc(x + 5 + gx * .4, 120 + gy * .4, 1.8, 0, 7); c.fill();
     });
   }
   const nose = sub([[91, 134], [109, 134], [100, 144]], 6, true); wash(c, nose, '#e8899c', 1); ink(c, nose, true, 2);
@@ -655,7 +672,7 @@ function getLayers(name) {
   const key = `${QUAL}|${W}x${H}|${DPR}|${S.toFixed(5)}|${CAM0.x},${CAM0.y}|${LAND}|${paintingOK}|${AV.felt}`;
   let e = layerCache[name];
   if (!e || e.key !== key) {
-    const fn = { bg: drawBackground, fg: drawTable, bj: drawBJTable, tv: drawTavlaTable, ok: drawOkeyTable, bb: drawBarbutTable, ps: drawPistiTable, bt: drawBatakTable, tb: drawTombalaTable, yr: drawYarisTable, dm: drawDominoTable, rl: drawRuletTable }[name], o = BOIL;
+    const fn = { bg: drawBackground, fg: drawTable, bj: drawBJTable, tv: drawTavlaTable, ok: drawOkeyTable, bb: drawBarbutTable, ps: drawPistiTable, bt: drawBatakTable, tb: drawTombalaTable, yr: drawYarisTable, dm: drawDominoTable, mg: drawMangalaTable, rl: drawRuletTable }[name], o = BOIL;
     BOIL = 0; const one = renderLayer(fn, name === 'bg' ? (QUAL === 'hi' ? .45 : 1.1) : 0, name === 'bg'); e = { key, l: [one, one] }; BOIL = o; layerCache[name] = e;
   }
   return e.l;
@@ -668,7 +685,7 @@ function readSafe() {
 }
 function sceneView(sc) {
   if (!LAND) return { cx: 500, cy: 900, w: 1000, h: 1800 };
-  return ({ lobby: { cx: 1000, cy: 500, w: 2000, h: 900 }, pisti: { cx: 960, cy: 640, w: 1920, h: 980 }, batak: { cx: 960, cy: 640, w: 1920, h: 980 }, tombala: { cx: 960, cy: 640, w: 1920, h: 980 }, yaris: { cx: 960, cy: 640, w: 1920, h: 980 }, domino: { cx: 960, cy: 640, w: 1920, h: 980 }, barbut: { cx: 880, cy: 668, w: 2200, h: 1120 }, rulet: { cx: 1000, cy: 640, w: 2000, h: 1040 }, slot: { cx: 500, cy: 965, w: 1060, h: 1140 }, bj: { cx: 425, cy: 775, w: 1760, h: 1230 }, tavla: { cx: 880, cy: 668, w: 2200, h: 1120 }, okey: { cx: 900, cy: 672, w: 1600, h: 1140 } })[sc];
+  return ({ lobby: { cx: 1000, cy: 500, w: 2000, h: 900 }, pisti: { cx: 960, cy: 640, w: 1920, h: 980 }, batak: { cx: 960, cy: 640, w: 1920, h: 980 }, tombala: { cx: 960, cy: 640, w: 1920, h: 980 }, yaris: { cx: 960, cy: 640, w: 1920, h: 980 }, domino: { cx: 960, cy: 640, w: 1920, h: 980 }, mangala: { cx: 960, cy: 640, w: 1920, h: 980 }, barbut: { cx: 880, cy: 668, w: 2200, h: 1120 }, rulet: { cx: 1000, cy: 640, w: 2000, h: 1040 }, slot: { cx: 500, cy: 965, w: 1060, h: 1140 }, bj: { cx: 425, cy: 775, w: 1760, h: 1230 }, tavla: { cx: 880, cy: 668, w: 2200, h: 1120 }, okey: { cx: 900, cy: 672, w: 1600, h: 1140 } })[sc];
 }
 function setView(sc) {
   const v = sceneView(sc), nS = Math.min(W / v.w, H / v.h), changed = Math.abs(nS - S) > 1e-6;
@@ -831,7 +848,8 @@ function drawTable(c) {
 //  KAMERA
 // =============================================================
 const pf = d => (d >= .95 && d <= 1.25) ? 0 : d;
-function setWorld(depth) {
+let NOWORLD = false;
+function setWorld(depth) { if (NOWORLD) return;
   const z = S * cam.z; depth = pf(depth);
   ctx.setTransform(DPR * z, 0, 0, DPR * z, DPR * (W / 2 - cam.x * z + off.x * depth), DPR * (H / 2 - cam.y * z + off.y * depth));
 }
@@ -1028,6 +1046,22 @@ function drawLanterns(t) {
     ctx.restore();
   }
 }
+function drawSceneLight(t) {   // fenerlerin masaya düşen sıcak ışığı + pencereden süzülen ışık huzmeleri
+  if (QUAL !== 'hi' || scene === 'lobby') return;
+  ctx.save(); setWorld(.6); ctx.globalCompositeOperation = 'lighter';
+  for (const [x, ph, len] of [[215, 0, 430], [785, 1.7, 380]]) {
+    const th = Math.sin(t * .0011 + ph) * .05, fl = .8 + Math.sin(t * .013 + ph) * .1 + Math.sin(t * .031) * .06, lx = x - Math.sin(th) * (len + 130), ly = -420 + len + 130;
+    const g = ctx.createRadialGradient(lx, ly + 300, 30, lx, ly + 420, 1100); g.addColorStop(0, `rgba(255,170,80,${.11 * fl})`); g.addColorStop(.5, `rgba(255,140,60,${.04 * fl})`); g.addColorStop(1, 'rgba(255,140,60,0)');
+    ctx.fillStyle = g; ctx.fillRect(lx - 1200, ly - 400, 2400, 2400);
+  }
+  setWorld(1);
+  const v = visRect(200), sh = .5 + .5 * Math.sin(t / 2300);
+  for (const [x0, w0, k] of [[v.x0 + 60, 140, 0], [v.x0 + 260, 90, 1]]) {
+    const a = (.035 + .02 * Math.sin(t / 1700 + k * 2)) * (.7 + sh * .3), g = ctx.createLinearGradient(x0, v.y0, x0 + 700, v.y1); g.addColorStop(0, `rgba(255,236,190,${a})`); g.addColorStop(.7, `rgba(255,236,190,${a * .3})`); g.addColorStop(1, 'rgba(255,236,190,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x0, v.y0); ctx.lineTo(x0 + w0, v.y0); ctx.lineTo(x0 + w0 + 900, v.y1); ctx.lineTo(x0 + 500, v.y1); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
 function drawCat(t) {
   if (cat.show < .01) return;
   setWorld(.95);
@@ -1126,7 +1160,14 @@ function drawBanners(t) {
   const b = banners.filter(b => b.big).pop(); if (!b) return;
   const age = t - b.t0, sc = easeOutBack(clamp(age / 380, 0, 1)), out = clamp((b.dur - age) / 300, 0, 1);
   const y = b.top ? (scene === 'lobby' && LOBBYMODE && !LAND ? Math.max(H * .16, toScreen(0, hdrRect().y + hdrRect().h).y + 70) : H * .16) : b.y ? H * b.y : scene === 'slot' ? toScreen(500, RY + RH / 2).y : H * .42, w = Math.min(W * .88, b.big ? 460 : 380), h = b.big ? 108 : 78;
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.translate(W / 2, y); ctx.scale(sc, sc); ctx.rotate(-.025); ctx.globalAlpha = out;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (b.big) {   // arkada dönen altın ışınlar ve parlama
+    ctx.save(); ctx.translate(W / 2, y); ctx.globalCompositeOperation = 'lighter'; const R = Math.max(W, H) * .75 * sc, ra = clamp(age / 500, 0, 1) * out;
+    const g = ctx.createRadialGradient(0, 0, 10, 0, 0, R); g.addColorStop(0, `rgba(255,214,120,${.5 * ra})`); g.addColorStop(.35, `rgba(255,190,90,${.16 * ra})`); g.addColorStop(1, 'rgba(255,190,90,0)');
+    ctx.fillStyle = g; ctx.rotate(age * .00025); for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, d = .09; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a - d) * R, Math.sin(a - d) * R); ctx.lineTo(Math.cos(a + d) * R, Math.sin(a + d) * R); ctx.closePath(); ctx.fill(); }
+    ctx.globalAlpha = .7 * ra; ctx.beginPath(); ctx.arc(0, 0, R * .5, 0, 7); ctx.fill(); ctx.restore();
+  }
+  ctx.translate(W / 2, y); ctx.scale(sc, sc); ctx.rotate(-.025); ctx.globalAlpha = out;
   BOIL = 0; seed(90);
   for (const s of [-1, 1]) { const tail = sub([[s * (w / 2 - 14), -h * .22], [s * (w / 2 + 34), -h * .22], [s * (w / 2 + 18), h * .16], [s * (w / 2 + 34), h * .55], [s * (w / 2 - 14), h * .55]], 10, true); wash(ctx, tail, '#d9c39a', 1.2); ink(ctx, tail, true, 2.5, INK, 1); }
   const body = rr(-w / 2, -h / 2, w, h, 6, 22); wash(ctx, body, '#f4e8cc', 1.5); ink(ctx, body, true, 3, INK, 1.2); ink(ctx, rr(-w / 2 + 8, -h / 2 + 8, w - 16, h - 16, 4, 22), true, 1.4, '#b8862b', 1);
@@ -1268,7 +1309,7 @@ function hitBtn(w) { for (const k in BTN) { const b = BTN[k]; if (Math.hypot(w.x
 cv.addEventListener('pointerdown', e => {
   audio(); askGyro();
   { const now = performance.now(); for (const b of banners) if (b.big && now - b.t0 > 500 && b.dur - (now - b.t0) > 300) b.dur = now - b.t0 + 280; }
-  const w = toWorld(e.clientX, e.clientY);
+  const w = toWorld(e.clientX, e.clientY); lastTap = { x: w.x, y: w.y, t: performance.now() };
   if (!trans.done) return;
   if (emoHit(e.clientX, e.clientY) || hudHit(e.clientX, e.clientY)) return;
   if (spect() && scene !== 'lobby' && !(e.clientX >= BACK.x && e.clientX <= BACK.x + BACK.w && e.clientY >= BACK.y && e.clientY <= BACK.y + BACK.h)) return;
@@ -1279,6 +1320,7 @@ cv.addEventListener('pointerdown', e => {
   if (scene === 'tombala') { tbDown(w); return; }
   if (scene === 'yaris') { yrDown(w); return; }
   if (scene === 'domino') { dmDown(w); return; }
+  if (scene === 'mangala') { mgDown(w); return; }
   if (scene === 'bj') { bjDown(w); return; }
   if (scene === 'tavla') { tvDown(w); return; }
   if (scene === 'okey') { okDown(w, e); return; }
@@ -1355,7 +1397,7 @@ const SIGNS = [
   { id: 'slot', title: 'Padişah Slot', sub: 'Kolu çek, şansını dene' }, { id: 'bj', title: 'Yirmi Bir', sub: 'Kedi krupiyeye karşı' },
   { id: 'okey', title: 'Okey', sub: 'Üç kediye karşı' }, { id: 'tavla', title: 'Tavla', sub: 'Kahveci Reis\'e karşı' },
   { id: 'pisti', title: 'Pişti', sub: 'Minnoş\'a karşı kart' }, { id: 'barbut', title: 'Barbut', sub: 'Zarlar konuşsun' },
-  { id: 'rulet', title: 'Rulet', sub: 'Top nerede duracak?' }, { id: 'batak', title: 'Batak', sub: 'Üç kediyle ihale' }, { id: 'tombala', title: 'Tombala', sub: 'Torbadan ne çıkacak?' }, { id: 'domino', title: 'Domino', sub: 'Minnoş\'la taş diz' }, { id: 'yaris', title: 'Kedi Yarışı', sub: 'Kedini seç, koştur' }, { id: 'kazi', title: 'Kazı Kazan', sub: 'Kazı, üç aynısını bul' },
+  { id: 'rulet', title: 'Rulet', sub: 'Top nerede duracak?' }, { id: 'batak', title: 'Batak', sub: 'Üç kediyle ihale' }, { id: 'tombala', title: 'Tombala', sub: 'Torbadan ne çıkacak?' }, { id: 'domino', title: 'Domino', sub: 'Minnoş\'la taş diz' }, { id: 'mangala', title: 'Mangala', sub: 'Kuyulardan taş dağıt' }, { id: 'yaris', title: 'Kedi Yarışı', sub: 'Kedini seç, koştur' }, { id: 'kazi', title: 'Kazı Kazan', sub: 'Kazı, üç aynısını bul' },
 ].map((s, i) => Object.assign(s, { x: 0, y: 0, w: 456, h: 220, k: 1, rope: i * .7, row: 0, col: 0 }));
 const ONLINE_GAMES = ['bj', 'okey', 'tavla', 'pisti', 'barbut', 'batak', 'tombala', 'domino'];
 const trans = { t0: 0, to: null, done: true, x: 0, y: 0 };
@@ -1386,6 +1428,7 @@ function updateTrans(t) {
     { const seen = store.get('seenScenes', {}); if (scene !== 'lobby' && !seen[scene] && RULES[scene]) { seen[scene] = 1; store.set('seenScenes', seen); setTimeout(() => { if (scene === trans.to) (press.rulesHint = performance.now()); }, 2600); } }
     if (scene === 'yaris' && yr.state !== 'run') { yr.state = 'bet'; yr.pick = -1; banner('Kedi Yarışı', 'Kedini seç, bahsini koy', { dur: 2200, col: '#1f4e9c', top: true }); }
     if (scene === 'domino' && dm.mode !== 'online' && dm.state !== 'play') { dm.state = 'bet'; dm.chain = []; dm.hands = [[], []]; banner('Domino', 'Bahsini seç, BAŞLA\'ya bas', { dur: 2200, col: '#1f4e9c', y: .3 }); }
+    if (scene === 'mangala' && mg.state !== 'play') { mg.state = 'bet'; banner('Mangala', 'Bahsini seç, BAŞLA\'ya bas', { dur: 2200, col: '#1f4e9c', y: .3 }); }
     if (scene === 'rulet') banner('Rulet', 'Tahtaya fiş koy, ÇEVİR\'e bas', { dur: 2200, col: '#1f4e9c', top: true });
     if (scene === 'slot') banner('Bol şans!', 'Kolu aşağı çek ya da ÇEVİR\'e bas', { dur: 2400, col: '#1f4e9c' });
     trans.x = W / 2; trans.y = H / 2; mpPresence();
@@ -1417,12 +1460,13 @@ async function leaveGame(x, y) {
   if (scene === 'pisti' && ps.mode !== 'online' && ps.state === 'play') { ps.state = 'bet'; ps.hands = [[], []]; ps.pile = []; ps.cap = [[], []]; }
   if (scene === 'barbut' && bb.mode !== 'online' && bb.state !== 'bet' && bb.state !== 'over') { bb.state = 'bet'; bb.hist = []; bb.call = ''; }
   if (scene === 'domino' && dm.mode !== 'online' && dm.state === 'play') { dm.state = 'bet'; dm.chain = []; dm.hands = [[], []]; }
+  if (scene === 'mangala' && mg.state === 'play') { mg.state = 'bet'; mg.busy = false; mg.hand = null; }
   if (scene === 'tombala' && tb.mode !== 'online' && tb.state === 'play') { clearTimeout(tb.timer); tb.state = 'bet'; tb.cards = []; }
   if (scene === 'batak' && bt.mode !== 'online' && bt.state !== 'bet' && bt.state !== 'over') { bt.state = 'bet'; bt.hands = [[], [], [], []]; bt.trick = []; }
   if (scene === 'bj' && bj.mode !== 'online' && bj.state !== 'bet' && bj.state !== 'result') { if (bj.state === 'play') { bj.state = 'bet'; bjResetHands(); } else bj.abandon = true; }
   go('lobby', x, y);
 }
-function canLeave() { if (MP.code) return true; return scene === 'slot' ? state === 'idle' : scene === 'bj' ? (bj.state === 'bet' || bj.state === 'result') : scene === 'tavla' ? (tv.state === 'bet' || tv.state === 'over') : scene === 'okey' ? (ok.state === 'bet' || ok.state === 'over') : scene === 'pisti' ? (ps.state === 'bet' || ps.state === 'over') : scene === 'barbut' ? (bb.state === 'bet' || bb.state === 'over') : scene === 'rulet' ? rl.state !== 'spin' && !rlTotal() || rl.state === 'result' : scene === 'batak' ? bt.state === 'bet' || bt.state === 'over' : scene === 'tombala' ? tb.state !== 'play' : scene === 'yaris' ? yr.state !== 'run' : scene === 'domino' ? dm.state !== 'play' : false; }
+function canLeave() { if (MP.code) return true; return scene === 'slot' ? state === 'idle' : scene === 'bj' ? (bj.state === 'bet' || bj.state === 'result') : scene === 'tavla' ? (tv.state === 'bet' || tv.state === 'over') : scene === 'okey' ? (ok.state === 'bet' || ok.state === 'over') : scene === 'pisti' ? (ps.state === 'bet' || ps.state === 'over') : scene === 'barbut' ? (bb.state === 'bet' || bb.state === 'over') : scene === 'rulet' ? rl.state !== 'spin' && !rlTotal() || rl.state === 'result' : scene === 'batak' ? bt.state === 'bet' || bt.state === 'over' : scene === 'tombala' ? tb.state !== 'play' : scene === 'yaris' ? yr.state !== 'run' : scene === 'domino' ? dm.state !== 'play' : scene === 'mangala' ? mg.state !== 'play' : false; }
 function drawBack(t) {
   if (scene === 'lobby' && !LOBBYMODE) return;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -1433,7 +1477,7 @@ function drawBack(t) {
 }
 const LOB = { cat: store.get('lobCat', 'all'), sy: 0, v: 0, drag: null, inT: 0 };
 const LOB_CATS = [['all', 'Tümü'], ['kart', 'Kart'], ['masa', 'Masa'], ['sans', 'Şans']];
-const GAME_CAT = { bj: 'kart', pisti: 'kart', batak: 'kart', okey: 'masa', tavla: 'masa', tombala: 'masa', domino: 'masa', yaris: 'sans', slot: 'sans', rulet: 'sans', barbut: 'sans', kazi: 'sans', carsi: 'carsi' };
+const GAME_CAT = { bj: 'kart', pisti: 'kart', batak: 'kart', okey: 'masa', tavla: 'masa', tombala: 'masa', domino: 'masa', mangala: 'masa', yaris: 'sans', slot: 'sans', rulet: 'sans', barbut: 'sans', kazi: 'sans', carsi: 'carsi' };
 const CAT_COL = { kart: '#7a1e28', masa: '#1f4e9c', sans: '#2a6b4a', carsi: '#8a5a12' };
 function LOBL() {
   if (LAND) return { titleY: 120, subY: 196, coinY: 0, chipY: 430, top: 470, bot: 955, cols: 4, tw: 440, th: 330, x0: 290, dx: 470, gap: 24, lx: 1000 };
@@ -1527,6 +1571,9 @@ function drawSignArt(id, t, i) {   // eski çizim çerçevesi: x -190..190, y 16
   else if (id === 'batak') { [['A', 'maca', -.36], ['K', 'maca', -.12], ['Q', 'maca', .12], ['J', 'maca', .36]].forEach(([r, su, rot], k) => { ctx.save(); ctx.translate(-75 + k * 50, 250 + Math.abs(k - 1.5) * 8 + (k === 0 ? bob(0) * .6 : 0)); ctx.rotate(rot); ctx.drawImage(cardSprite(r + su, c => drawCardFace(c, r, su)), -50, -70, 100, 140); ctx.restore(); }); }
   else if (id === 'tombala') { [[23, -110, 250], [7, 0, 225], [61, 110, 250]].forEach(([n, x, y], k) => { seed(1950 + k); const yy = y + bob(k); const b = ell(x, yy, 52, 50, 20); wash(ctx, b, '#c0392b', 1); ink(ctx, b, true, 3); const inr = ell(x, yy, 34, 33, 16); wash(ctx, inr, '#fbf1da', .6); inkText(ctx, String(n), x, yy + 3, 40, INK, { outline: false }); }); }
   else if (id === 'yaris') { const g = rr(-180, 180, 360, 120, 14, 16); wash(ctx, g, '#4a9a55', 1); ink(ctx, g, true, 3); ink(ctx, [[-180, 240], [180, 240]], false, 2, '#fbf8f2', 1); for (let k = 0; k < 6; k++) { ctx.fillStyle = k % 2 ? '#fbf8f2' : '#22222e'; ctx.fillRect(150, 182 + k * 19.5, 12, 19.5); } YR_CATS.slice(0, 2).forEach((C, k) => drawAvatarMini(-60 + k * 90 + Math.sin(t * .004 + k * 2) * 26, 204 + k * 62, 62, C.av)); }
+  else if (id === 'mangala') { ctx.save(); ctx.translate(0, 240 + bob(0) * .4); seed(2600); const bd = rr(-175, -55, 350, 110, 40, 20); wash(ctx, bd, '#8a5426', 1); ink(ctx, bd, true, 3);
+    for (let k = 0; k < 6; k++) { const x = -110 + (k % 3) * 75, y = k < 3 ? -24 : 24, h = ell(x + (k < 3 ? 0 : 0), y, 30, 20, 16); wash(ctx, h, '#4a2a12', 1); ink(ctx, h, true, 2); for (let j = 0; j < 3; j++) { ctx.fillStyle = MG_STONE[(k + j * 2) % 6]; ctx.beginPath(); ctx.arc(x - 9 + j * 9, y + (j % 2 ? -4 : 3), 7, 0, 7); ctx.fill(); } }
+    const st = rr(108, -42, 52, 84, 22, 12); wash(ctx, st, '#4a2a12', 1); ink(ctx, st, true, 2); for (let j = 0; j < 5; j++) { ctx.fillStyle = MG_STONE[j]; ctx.beginPath(); ctx.arc(126 + (j % 2) * 16, -26 + j * 13, 7, 0, 7); ctx.fill(); } ctx.restore(); }
   else if (id === 'domino') { ctx.save(); ctx.translate(-70, 215 + bob(0)); ctx.rotate(-.2); drawDomino(6, 4, 0, 0, 170, true); ctx.restore(); ctx.save(); ctx.translate(70, 260 + bob(1)); ctx.rotate(.15); drawDomino(4, 1, 0, 0, 170, true); ctx.restore(); }
   else if (id === 'kazi') { ctx.save(); ctx.translate(0, 235); ctx.rotate(-.08 + Math.sin(t * .002) * .03); seed(998); const tk = rr(-150, -70, 300, 140, 12, 16); wash(ctx, tk, '#f4e8cc', 1); ink(ctx, tk, true, 3); const fo = rr(-130, -50, 260, 100, 8, 16); wash(ctx, fo, '#d9a441', 1); hatch(ctx, fo, .6, 8, '#8a5a12', .3); ink(ctx, fo, true, 2); const cl = rr(-120, -40, 110, 80, 8, 12); wash(ctx, cl, '#fbf4e2', 1); const sp = symSprites[2] && symSprites[2][BOIL]; if (sp) ctx.drawImage(sp, -105, -38, 76, 76); ctx.restore(); }
   else if (id === 'carsi') { drawChest(ctx, 0, 240 + bob(0) * .5, 1.25, '#e2b04e'); }
@@ -2049,12 +2096,59 @@ function drawKasket(c) {
   const cap = sub([[44, 76], [58, 42], [100, 26], [142, 36], [160, 64], [150, 80], [100, 74]], 10, true); wash(c, cap, '#6b5a48', 1.5); hatch(c, cap, .7, 6, INK, .25); ink(c, cap, true, 3);
   const brim = sub([[38, 74], [100, 72], [162, 78], [152, 94], [96, 88], [42, 88]], 10, true); wash(c, brim, '#4e4034', 1); ink(c, brim, true, 2.6);
 }
+function catBody(c, bd, body, fur, t, v) {   // kuyruk + hacimli gövde + patiler
+  // kuyruk zinciri: her boğum bir öncekini gecikmeyle izler; kökte kalın, uca doğru incelir, uç kıvrılır
+  const tail = []; let x = 168, y = 296, a = -.15;
+  for (let k = 0; k < 9; k++) { tail.push([x, y]); const ph = (t - k * 120) / 1000; a += -.1 - k * .05 + Math.sin(ph * 1.5 + v * 1.7) * (.03 + k * .03); x += Math.cos(a) * 19; y += Math.sin(a) * 19; }
+  const Lt = [], Rt = [];
+  tail.forEach(([px, py], k) => { const q = tail[Math.min(k + 1, tail.length - 1)], o = tail[Math.max(k - 1, 0)], dx = q[0] - o[0], dy = q[1] - o[1], d = Math.hypot(dx, dy) || 1, w = lerp(15, 6.5, k / (tail.length - 1)); Lt.push([px - dy / d * w, py + dx / d * w]); Rt.push([px + dy / d * w, py - dx / d * w]); });
+  const tip = tail[tail.length - 1], shape = [...Lt, [tip[0] + Math.cos(a) * 7, tip[1] + Math.sin(a) * 7], ...Rt.reverse()];
+  c.save(); wash(c, shape, fur, .6); trace(c, shape, true, 0); c.clip();
+  c.strokeStyle = 'rgba(30,12,4,.28)'; c.lineWidth = 9; c.beginPath(); tail.forEach(([px, py], k) => k ? c.lineTo(px + 5, py + 4) : c.moveTo(px + 5, py + 4)); c.stroke();
+  c.strokeStyle = 'rgba(255,248,230,.35)'; c.lineWidth = 4; c.beginPath(); tail.forEach(([px, py], k) => k ? c.lineTo(px - 4, py - 3) : c.moveTo(px - 4, py - 3)); c.stroke(); c.restore();
+  ink(c, shape, true, 3, INK, .6);
+  { const br = 1 + Math.sin(t * .002 + v) * .014; c.save(); c.translate(100, 300); c.scale(1 / Math.sqrt(br), br); c.translate(-100, -300); }
+  wash(c, bd, body, 2);
+  c.save(); trace(c, bd, true, 0); c.clip();
+  let g = c.createLinearGradient(-10, 0, 210, 0); g.addColorStop(0, 'rgba(255,235,200,.22)'); g.addColorStop(.45, 'rgba(255,235,200,0)'); g.addColorStop(1, 'rgba(20,6,0,.4)'); c.fillStyle = g; c.fillRect(-20, 150, 240, 160);
+  g = c.createLinearGradient(0, 160, 0, 300); g.addColorStop(0, 'rgba(20,6,0,.35)'); g.addColorStop(.25, 'rgba(20,6,0,0)'); c.fillStyle = g; c.fillRect(-20, 150, 240, 160);
+  c.strokeStyle = 'rgba(20,6,0,.22)'; c.lineWidth = 3; for (const k of [-1, 1]) { c.beginPath(); c.moveTo(100 + k * 20, 210); c.quadraticCurveTo(100 + k * 46, 260, 100 + k * 64, 300); c.stroke(); }
+  c.restore(); ink(c, bd, true, 3.5); c.restore();
+}
+function catPaws(c, fur) {
+  for (const [x, yy, r] of [[64, 294, -.12], [136, 289, .18]]) { const p = ell(x, yy, 24, 15, 16).map(([px, py]) => [x + (px - x) * Math.cos(r) - (py - yy) * Math.sin(r), yy + (px - x) * Math.sin(r) + (py - yy) * Math.cos(r)]); wash(c, p, fur, 1); c.save(); trace(c, p, true, 0); c.clip(); c.fillStyle = 'rgba(40,18,6,.22)'; c.fillRect(x - 30, yy + 2, 60, 20); c.restore(); ink(c, p, true, 2.8); ink(c, [[x - 7 + r * 20, yy - 9], [x - 8 + r * 20, yy + 4]], false, 1.6); ink(c, [[x + 7 + r * 20, yy - 9], [x + 8 + r * 20, yy + 4]], false, 1.6); }
+}
+let lastTap = { x: 500, y: 900, t: -1e9 };
+const hrand = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+function catBlink(t, v) {   // 2–5 sn'de bir, düzensiz; ara sıra çift kırpma
+  const k = Math.floor(t / 4000), base = k * 4000 + hrand(k * 7 + v * 13) * 2600 + v * 310, d = t - base;
+  if (d >= 0 && d < 130) return true; if (hrand(k + v * 3) < .3 && d >= 230 && d < 340) return true; return false;
+}
+const spring = (d, A, w = 22, k = 7) => d < 0 ? 0 : A * Math.exp(-k * d) * Math.cos(w * d);   // yaylanarak oturma
+function catEars(t, v, happy) {   // kulak seğirmesi: sert çekiş, yaylanarak geri
+  const P = 3100 + v * 530, k = Math.floor((t + v * 900) / P), st = k * P - v * 900 + hrand(k + v * 5) * 1400, d = (t - st) / 1000, side = hrand(k * 3 + v) < .5;
+  const tw = spring(d, .34) + spring(d - .18, .12);
+  CATPOSE.earL = (side ? tw : 0) + (happy ? .1 : 0); CATPOSE.earR = (side ? 0 : tw) + (happy ? .1 : 0);
+}
+const headLag = {};
+function catHead(v, tgt) { const h = headLag[v] || (headLag[v] = { x: 0 }); h.x += (tgt - h.x) * .06; return h.x; }   // kafa bakışı gecikmeli izler
+function catGaze(x, y, t, v) {   // son dokunulan yere bakar, yoksa ara ara etrafa göz gezdirir
+  if (t - lastTap.t < 2500) { const dx = lastTap.x - x, dy = lastTap.y - (y - 20), d = Math.hypot(dx, dy) || 1; CATGAZE.x = clamp(dx / d * 1.1, -1, 1); CATGAZE.y = clamp(dy / d * 1.1, -1, 1); }
+  else { const ph = Math.floor((t + v * 1300) / 2200); CATGAZE.x = [0, -.8, 0, .8, .3][ph % 5]; CATGAZE.y = [.2, .3, .9, .2, -.3][ph % 5]; }
+}
+function catGlow(x, y, sc, t) {   // arkada sıcak lamba ışığı
+  if (QUAL !== 'hi') return; ctx.save(); const r = 260, g = ctx.createRadialGradient(100, 90, 10, 100, 110, r); g.addColorStop(0, `rgba(255,200,120,${.16 + Math.sin(t / 700) * .03})`); g.addColorStop(1, 'rgba(255,200,120,0)'); ctx.fillStyle = g; ctx.fillRect(100 - r, 110 - r, r * 2, r * 2); ctx.restore();
+}
 function drawCatAt(x, y, sc, rot, v, hat, t, happy, body = '#7a1e28') {
-  setWorld(.8); ctx.save(); ctx.translate(x, y - (happy ? Math.abs(Math.sin(t / 170)) * 16 * sc : 0)); ctx.rotate(rot + (happy ? Math.sin(t / 170) * .04 : 0)); ctx.scale(sc, sc * (1 + Math.sin(t * .002 + v) * .012)); ctx.translate(-100, -120);
-  seed(32 + v); const bd = sub([[52, 160], [148, 160], [210, 300], [-10, 300]], 14, true); wash(ctx, bd, body, 2); ink(ctx, bd, true, 3.5);
+  setWorld(.8); ctx.save(); ctx.translate(x, y - (happy ? Math.abs(Math.sin(t / 170)) * 16 * sc : 0)); ctx.rotate(rot + (happy ? Math.sin(t / 170) * .04 : 0)); ctx.scale(sc, sc); ctx.translate(-100, -120);
+  seed(32 + v); const bd = sub([[52, 160], [148, 160], [210, 300], [-10, 300]], 14, true), fur = (CATV[v] || CATV[0]).p;
+  catGlow(x, y, sc, t); catBody(ctx, bd, body, fur, t, v);
   ink(ctx, [[60, 162], [100, 205], [140, 162]], false, 4, '#d9a441', 1);
-  drawKedi(ctx, (t + v * 700) % 3300 < 150, happy, v);
-  if (hat) drawHat(ctx, hat);
+  catPaws(ctx, '#fbf8f2');
+  catGaze(x, y, t, v); catEars(t, v, happy);
+  { const hx = catHead('c' + v, CATGAZE.x), br = Math.sin(t * .002 + v - .6) * 1.6; ctx.save(); ctx.translate(100 + hx * 5, 170 - br); ctx.rotate(hx * .07); ctx.translate(-100, -170);
+    drawKedi(ctx, catBlink(t, v), happy, v); if (hat) drawHat(ctx, hat); ctx.restore(); }
+  CATGAZE.x = CATGAZE.y = 0; CATPOSE.earL = CATPOSE.earR = 0;
   ctx.restore();
 }
 function balChipW() { ctx.font = '26px "Caveat Brush", cursive'; return Math.max(132, Math.min(200, ctx.measureText(Math.round(dispBal).toLocaleString('tr-TR')).width + 92)); }
@@ -2067,6 +2161,17 @@ function drawCornerBal() {
   drawCoinIcon(x + 24, y + h / 2, 13);
   inkText(ctx, Math.round(dispBal).toLocaleString('tr-TR'), x + 44, y + h / 2 + 2, 26, INK, { outline: false, align: 'left', fit: true });
   ctx.fillStyle = '#8e44ad'; ctx.beginPath(); ctx.roundRect(x + w - 38, y + 9, 30, h - 18, 8); ctx.fill(); inkText(ctx, String(lv), x + w - 23, y + h / 2 + 1, 18, '#fbf1da', { outline: false, fit: true });
+  if (STREAK.n >= 2 && STREAK_G.includes(scene)) drawStreak(x + 16, y + h + 8);
+}
+let streakT = -1e9;
+function drawStreak(x, y) {
+  const t = performance.now(), pop = 1 + Math.max(0, 1 - (t - streakT) / 500) * .35, f = 1 + Math.sin(t / 90) * .06, hot = Math.min(1, STREAK.n / 6);
+  ctx.save(); ctx.translate(x + 16, y + 16); ctx.scale(pop, pop);
+  ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); ctx.roundRect(-16, -14, 74, 30, 15); ctx.fill();
+  ctx.fillStyle = '#3a1608'; ctx.beginPath(); ctx.roundRect(-18, -16, 74, 30, 15); ctx.fill(); ctx.strokeStyle = '#e8b84a'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.save(); ctx.scale(1, f); const fl = (r, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(0, 10 * r); ctx.bezierCurveTo(-10 * r, 6 * r, -9 * r, -4 * r, -2 * r, -14 * r); ctx.bezierCurveTo(-1 * r, -6 * r, 6 * r, -6 * r, 4 * r, -12 * r); ctx.bezierCurveTo(12 * r, -2 * r, 9 * r, 8 * r, 0, 10 * r); ctx.fill(); };
+  fl(1, hot > .6 ? '#ff5a2a' : '#e8742a'); fl(.62, '#ffc845'); fl(.3, '#fff3c0'); ctx.restore();
+  inkText(ctx, '×' + STREAK.n, 30, 0, 20, '#ffd27a', { outline: false, fit: true }); ctx.restore();
 }
 function statusTag(x, y, txt, w = 360) {
   if (spect() && /^(Sıra sende|Sıran|Sen )/.test(String(txt))) txt = 'İzliyorsun · sıra: ' + (mpTurnUid() ? mpName(mpTurnUid()) : '…');
@@ -2763,9 +2868,10 @@ function catCfg(av) { const f = FURS[av.fur] || FURS[0]; return { p: f.p, p2: f.
 // 0..200 x 0..300 kutusunda tam avatar (gövde + baş)
 function drawAvatar(c, av, blink = false, happy = false) {
   seed(940 + (av.robe || 0));
-  const bd = sub([[52, 160], [148, 160], [210, 300], [-10, 300]], 14, true); wash(c, bd, ROBES[av.robe] || ROBES[0], 2); ink(c, bd, true, 3.5);
+  const bd = sub([[52, 160], [148, 160], [210, 300], [-10, 300]], 14, true), cf = catCfg(av), tt = performance.now(); catBody(c, bd, ROBES[av.robe] || ROBES[0], cf.p || cf.b || '#fbf8f2', tt, (av.robe || 0) + 3);
   if (av.kostum && av.kostum !== 'none') drawKostum(c, av.kostum); else ink(c, [[60, 162], [100, 205], [140, 162]], false, 4, '#d9a441', 1);
-  drawKedi(c, blink, happy, catCfg(av));
+  catPaws(c, cf.b || '#fbf8f2');
+  drawKedi(c, blink, happy, cf);
   if (av.acc && av.acc !== 'none') drawAcc(c, av.acc);
   if (av.hat && av.hat !== 'none') drawHat(c, av.hat);
 }
@@ -3076,8 +3182,8 @@ async function mpLeave() {
 }
 // ---------- avatar çizimi (dünya koordinatında) ----------
 function drawAvatarAt(x, y, sc, av, t, happy, rot = 0) {
-  if (!av) return; setWorld(.8); ctx.save(); ctx.translate(x, y - (happy ? Math.abs(Math.sin(t / 170)) * 16 * sc : 0)); ctx.rotate((rot || 0) + (happy ? Math.sin(t / 170) * .04 : 0)); ctx.scale(sc, sc * (1 + Math.sin(t * .002 + x) * .012)); ctx.translate(-100, -120);
-  const o = BOIL; drawAvatar(ctx, av, (t + x * 7) % 3300 < 150, happy); BOIL = o; ctx.restore(); setWorld(1);
+  if (!av) return; setWorld(.8); ctx.save(); ctx.translate(x, y - (happy ? Math.abs(Math.sin(t / 170)) * 16 * sc : 0)); ctx.rotate((rot || 0) + (happy ? Math.sin(t / 170) * .04 : 0)); ctx.scale(sc, sc); ctx.translate(-100, -120);
+  const o = BOIL, vv = Math.abs(Math.round(x)) % 7; catGaze(x, y, t, vv); catEars(t, vv, happy); drawAvatar(ctx, av, catBlink(t, vv + .5), happy); CATGAZE.x = CATGAZE.y = 0; CATPOSE.earL = CATPOSE.earR = 0; BOIL = o; ctx.restore(); setWorld(1);
 }
 const miniCache = new Map();
 function drawAvatarMini(x, y, size, av) {
@@ -3425,6 +3531,7 @@ function drawHud() {
 }
 let rulesGame = 'tavla';
 const RULES = {
+  mangala: ['Mangala', ['Her oyuncunun önünde 6 kuyu, sağında bir hazine vardır. Her kuyuda 4 taşla başlanır.', 'Sıran gelince kendi tarafındaki bir kuyuya dokun: taşlar alınır, ilki aynı kuyuya bırakılır, kalanlar saat yönünün tersine birer birer dağıtılır (kuyuda tek taş varsa yan kuyuya geçer).', 'Son taş kendi hazinene düşerse bir daha oynarsın.', 'Son taş rakip kuyusundaki taş sayısını çift yaparsa o kuyudaki bütün taşları alırsın.', 'Son taş kendi tarafındaki boş bir kuyuya düşerse, o taşla karşıdaki kuyunun taşlarını toplarsın.', 'Bir tarafın kuyuları boşalınca oyun biter; diğer taraftaki taşlar, kuyuları ilk boşalan oyuncuya gider.', 'Hazinesinde çok taş olan kazanır, bahsinin iki katını alır.']],
   domino: ['Domino', ['28 taşla oynanır; sana ve Minnoş\'a 7\'şer taş dağıtılır, kalanlar ortada kapalı durur.', 'Sırayla zincirin iki ucundan birine, o uçtaki sayıyla eşleşen bir taş koyarsın. Parlayan taşlar oynanabilir olanlardır.', 'Taş iki uca da uyuyorsa SOLA ya da SAĞA seçersin.', 'Uyan taşın yoksa ÇEK ile ortadan taş alırsın; ortada taş kalmadıysa pas geçersin.', 'Elindeki taşları ilk bitiren kazanır (bahsin 2 katı). Kimse oynayamazsa elinde daha az benek kalan kazanır.']],
   yaris: ['Kedi Yarışı', ['Beş kedi yarışır. Her kedinin yanında oranı yazar: düşük oran favori, yüksek oran sürpriz demektir.', 'Bir kulvara dokunarak kedini seç, bahsini ayarla ve KOŞ!\'a bas.', 'Kedin birinci gelirse bahsin oranla çarpılır (örneğin ×6 oranlı kedi 10 akçeye 60 akçe öder).', 'Her yarıştan sonra oranlar yeniden belirlenir.']],
   tombala: ['Tombala', ['1\'den 90\'a kadar pullar torbadan tek tek çekilir. Her kartta 3 sıra, sırada 5 sayı vardır.', 'Çekilen sayı kartında varsa üstüne kırmızı pul kendiliğinden konur.', 'Bir sırayı ilk dolduran ÇİNKO yapar (kart bahsi kadar), iki sırayı dolduran İKİNCİ ÇİNKO (2 katı), üç sırayı dolduran TOMBALA (4 katı).', 'Bir ya da iki kart alabilirsin; her kart bahis kadar tutar. Kediler Fındık, Tarçın ve Pamuk toplam 7 kartla oynar.', 'Aynı çekilişte birden çok kişi ödülü yakalarsa herkes ödülünü alır. HIZLI düğmesi çekilişi hızlandırır.']],
@@ -3896,16 +4003,27 @@ function drawItemIcon2(c, it) {
 // ---------- seviye ve istatistik ----------
 let XP = store.get('xp', 0), STATS = store.get('stats', {});
 const levelOf = x => Math.floor(Math.sqrt(Math.max(0, x) / 40)) + 1, xpFor = l => 40 * (l - 1) * (l - 1);
-const XPPLAY = { domino: 8, yaris: 2, tombala: 6, kazi: 1, batak: 12, slot: 1, bj: 3, tavla: 20, okey: 15, pisti: 12, barbut: 4, rulet: 2 }, XPWIN = { domino: 10, yaris: 3, tombala: 6, kazi: 2, batak: 18, slot: 1, bj: 3, tavla: 25, okey: 30, pisti: 15, barbut: 5, rulet: 2 };
-const FEAT_GAMES = ['domino', 'yaris', 'bj', 'okey', 'tavla', 'pisti', 'barbut', 'rulet', 'batak', 'tombala', 'slot'];
+const XPPLAY = { mangala: 10, domino: 8, yaris: 2, tombala: 6, kazi: 1, batak: 12, slot: 1, bj: 3, tavla: 20, okey: 15, pisti: 12, barbut: 4, rulet: 2 }, XPWIN = { mangala: 14, domino: 10, yaris: 3, tombala: 6, kazi: 2, batak: 18, slot: 1, bj: 3, tavla: 25, okey: 30, pisti: 15, barbut: 5, rulet: 2 };
+const FEAT_GAMES = ['mangala', 'domino', 'yaris', 'bj', 'okey', 'tavla', 'pisti', 'barbut', 'rulet', 'batak', 'tombala', 'slot'];
 const featGame = () => FEAT_GAMES[hashStr('feat' + new Date().toDateString()) % FEAT_GAMES.length];
+const STREAK_G = ['tavla', 'okey', 'pisti', 'batak', 'domino', 'mangala', 'bj'];
+let STREAK = store.get('streak', { n: 0, best: 0 }), streakRes = null;
+function streakBonus() { return Math.min(5, STREAK.n) * 10; }
 function gameEvent(g, e) {
+  if (STREAK_G.includes(g) && !MP.code && (e === 'play' || e === 'win')) {   // play/win sırası oyuna göre değişir: kısa pencerede topla
+    if (!streakRes) { streakRes = { won: false }; setTimeout(() => { const r = streakRes; streakRes = null;
+      if (r.won) { STREAK.n++; STREAK.best = Math.max(STREAK.best, STREAK.n); streakT = performance.now(); if ([3, 5, 10, 20].includes(STREAK.n)) setTimeout(() => banner(STREAK.n + ' galibiyet serisi!', '+%' + streakBonus() + ' XP bonusu', { dur: 1800, col: '#cf4b32', top: true }), 1800); }
+      else { if (STREAK.n >= 3) banner('Seri bitti', STREAK.n + ' galibiyetlik seri sona erdi', { dur: 1500, col: '#1f4e9c', top: true }); STREAK.n = 0; }
+      store.set('streak', STREAK); }, 300); }
+    if (e === 'win') { streakRes.won = true; }
+  }
   let xp = e === 'play' ? XPPLAY[g] || 1 : e === 'win' ? XPWIN[g] || 1 : e === 'pisti' ? 3 : 0;
   if (g !== '*' && (e === 'play' || e === 'win')) { const st = STATS[g] = STATS[g] || { play: 0, win: 0 }; st[e]++; store.set('stats', STATS); }
   questTick(g, e); if (e === 'play' && MP.code) { questTick('*', 'mp'); xp += 5; extEvent('mp'); }
-  if (e === 'pisti') extEvent('pisti'); if (e === 'win' && !MP.code && !easy() && ['tavla', 'okey', 'pisti', 'domino', 'batak'].includes(g)) xp += 2; if (e === 'win') achCheck();
+  if (e === 'pisti') extEvent('pisti'); if (e === 'win' && !MP.code && !easy() && ['tavla', 'okey', 'pisti', 'domino', 'batak', 'mangala'].includes(g)) xp += 2; if (e === 'win') achCheck();
   if (xp && g === featGame()) xp *= 2;
   { const st = activeSet(); if (xp && st) xp = Math.ceil(xp * (1 + st.bonus / 100)); }
+  if (xp && e === 'win' && streakBonus()) xp = Math.ceil(xp * (1 + streakBonus() / 100));
   if (xp) addXP(xp);
 }
 function addXP(n) {
@@ -3915,6 +4033,7 @@ function addXP(n) {
 }
 // ---------- günlük görevler ----------
 const QPOOL = [
+  { id: 'mg1', t: 'Bir mangala oyunu bitir', g: 'mangala', e: 'play', n: 1, r: 300 }, { id: 'mgw1', t: 'Mangalada Pamuk\'u yen', g: 'mangala', e: 'win', n: 1, r: 450 },
   { id: 'slot10', t: 'Slotta 10 kez çevir', g: 'slot', e: 'play', n: 10, r: 200 }, { id: 'slotw3', t: 'Slotta 3 kez kazan', g: 'slot', e: 'win', n: 3, r: 250 },
   { id: 'bjw3', t: 'Yirmi Bir\'de 3 el kazan', g: 'bj', e: 'win', n: 3, r: 300 }, { id: 'bj5', t: '5 el Yirmi Bir oyna', g: 'bj', e: 'play', n: 5, r: 200 },
   { id: 'tv1', t: 'Bir tavla oyunu bitir', g: 'tavla', e: 'play', n: 1, r: 300 }, { id: 'tvw1', t: 'Tavlada bir kez kazan', g: 'tavla', e: 'win', n: 1, r: 500 },
@@ -4005,7 +4124,7 @@ function renderGorev() {
   });
   renderAchs();
   sheetBody.appendChild(el('h3', { text: 'İstatistiklerin' }));
-  const names = { domino: 'Domino', yaris: 'Kedi Yarışı', tombala: 'Tombala', kazi: 'Kazı Kazan', batak: 'Batak', slot: 'Slot', bj: 'Yirmi Bir', okey: 'Okey', tavla: 'Tavla', pisti: 'Pişti', barbut: 'Barbut', rulet: 'Rulet' };
+  const names = { mangala: 'Mangala', domino: 'Domino', yaris: 'Kedi Yarışı', tombala: 'Tombala', kazi: 'Kazı Kazan', batak: 'Batak', slot: 'Slot', bj: 'Yirmi Bir', okey: 'Okey', tavla: 'Tavla', pisti: 'Pişti', barbut: 'Barbut', rulet: 'Rulet' };
   sheetBody.appendChild(el('div', { class: 'tables' }, Object.keys(names).map(k => { const s = STATS[k] || { play: 0, win: 0 }; return el('div', { class: 'trow' }, [el('b', { text: names[k] }), el('span', { text: s.play + ' oyun · ' + s.win + ' kazanç' }), el('small', { text: s.play ? Math.round(s.win / s.play * 100) + '%' : '–' })]); })));
 }
 
@@ -4032,6 +4151,7 @@ const ACH = [
   { id: 'tombala1', t: 'Tombala!', d: 'Tombalada üç sırayı ilk sen doldur', r: 1200, ok: () => (EXT.tombala || 0) >= 1 },
   { id: 'tour1', t: 'Kahvehane Şampiyonu', d: 'Tavla turnuvasını kazan', r: 2000, ok: () => (EXT.tour || 0) >= 1 },
   { id: 'longshot', t: 'Sürpriz Uzmanı', d: 'Kedi Yarışı\'nda ×8 ya da üstü oranlı kediyle kazan', r: 1000, ok: () => (EXT.longshot || 0) >= 1 },
+  { id: 'mg30', t: 'Hazine Bekçisi', d: 'Mangalada hazinene 30+ taş toplayarak kazan', r: 1200, ok: () => (EXT.mangala30 || 0) >= 1 },
   { id: 'rich', t: 'Sultan Hazinesi', d: '100.000 akçeye ulaş', r: 5000, ok: () => balance >= 100000 },
 ];
 let ACHS = store.get('achs', {});   // id → 'open' | 'claimed'
@@ -5271,6 +5391,178 @@ function drawDominoScene(t) {
   } else statusTag(LAND ? S_.x : 500, LAND ? S_.y : 1660, dmName(dm.turn) + ' düşünüyor…', LAND ? S_.w : 700);
 }
 // =============================================================
+//  MANGALA  (6+6 kuyu · 4'er taş · hazine · son taş kurallarıyla)
+//  0-5: senin kuyuların (soldan sağa) · 6: senin hazinen (sağ)
+//  7-12: rakibin kuyuları (sağdan sola) · 13: rakibin hazinesi (sol)
+// =============================================================
+const mg = { state: 'bet', bet: 0, b: [], turn: 0, busy: false, mood: 0, winner: -1, hand: null, last: -1, flash: {}, msg: '' };
+const MGB = { mgMinus: { x: 190, y: 1560, r: 50 }, mgPlus: { x: 330, y: 1560, r: 50 }, mgGo: { x: 760, y: 1560, r: 90 } };
+function MGL() {
+  if (LAND) { P(MGB.mgMinus, 1530, 860); P(MGB.mgPlus, 1600, 860); P(MGB.mgGo, 1760, 850, 90);
+    return { cx: 880, cy: 560, pw: 168, ph: 190, store: 140, cat: [1735, 470, 1.05], status: { x: 880, y: 935, w: 760 } }; }
+  P(MGB.mgMinus, 190, 1560); P(MGB.mgPlus, 330, 1560); P(MGB.mgGo, 760, 1560, 90);
+  return { cx: 500, cy: 880, pw: 114, ph: 210, store: 92, cat: [500, 330, 1], status: { x: 500, y: 1390, w: 720 } };
+}
+function mgPit(i) {   // kuyu merkezleri
+  const L = MGL(), w6 = L.pw * 6, x0 = L.cx - w6 / 2 + L.pw / 2;
+  if (i === 6) return { x: L.cx + w6 / 2 + L.store / 2 + 10, y: L.cy, store: true };
+  if (i === 13) return { x: L.cx - w6 / 2 - L.store / 2 - 10, y: L.cy, store: true };
+  if (i < 6) return { x: x0 + i * L.pw, y: L.cy + L.ph / 2 + 8 };
+  return { x: x0 + (12 - i) * L.pw, y: L.cy - L.ph / 2 - 8 };
+}
+const mgOwn = (s, i) => s === 0 ? i >= 0 && i <= 5 : i >= 7 && i <= 12;
+const mgStore = s => s === 0 ? 6 : 13;
+const mgOpp = i => 12 - i;
+// kurallara göre bir hamle: yeni tahta, ek tur ve olayları döndürür (saf fonksiyon)
+function mgMove(b0, s, i) {
+  const b = b0.slice(), path = [], ev = []; let n = b[i]; if (!n || !mgOwn(s, i)) return null;
+  b[i] = 0; let pos = i;
+  if (n === 1) { pos = (i + 1) % 14; } else { b[i] = 1; path.push(i); n--; pos = (i + 1) % 14; }
+  for (; ; pos = (pos + 1) % 14) { if (pos === mgStore(1 - s)) continue; b[pos]++; path.push(pos); n--; if (!n) break; }
+  const last = pos; let again = false;
+  if (last === mgStore(s)) { again = true; ev.push('again'); }
+  else if (!mgOwn(s, last) && b[last] % 2 === 0) { b[mgStore(s)] += b[last]; ev.push({ cap: last, n: b[last] }); b[last] = 0; }
+  else if (mgOwn(s, last) && b[last] === 1 && b[mgOpp(last)] > 0) { const t = b[last] + b[mgOpp(last)]; ev.push({ cap: mgOpp(last), n: b[mgOpp(last)], own: last }); b[mgStore(s)] += t; b[last] = 0; b[mgOpp(last)] = 0; }
+  // oyun sonu: bir tarafın kuyuları boşaldıysa
+  const side = k => k === 0 ? [0, 1, 2, 3, 4, 5] : [7, 8, 9, 10, 11, 12];
+  let over = false;
+  for (const k of [s, 1 - s]) { if (side(k).every(j => !b[j])) { const rest = side(1 - k).reduce((a, j) => a + b[j], 0); side(1 - k).forEach(j => b[j] = 0); b[mgStore(k)] += rest; ev.push({ sweep: k, n: rest }); over = true; break; } }
+  return { b, path, last, again: again && !over, ev, over };
+}
+function mgMoves(b, s) { const r = []; for (let i = 0; i < 14; i++) if (mgOwn(s, i) && b[i]) r.push(i); return r; }
+function mgEval(b) { return (b[13] - b[6]) + .25 * ([7, 8, 9, 10, 11, 12].reduce((a, j) => a + b[j], 0) - [0, 1, 2, 3, 4, 5].reduce((a, j) => a + b[j], 0)); }
+function mgSearch(b, s, d, al, be) {   // rakip (1) maksimize eder
+  const ms = mgMoves(b, s); if (!d || !ms.length) return { v: mgEval(b) };
+  let best = { v: s === 1 ? -1e9 : 1e9, m: ms[0] };
+  for (const m of ms) {
+    const r = mgMove(b, s, m); let v;
+    if (r.over) v = (r.b[13] - r.b[6]) * 100; else v = mgSearch(r.b, r.again ? s : 1 - s, d - 1, al, be).v;
+    if (s === 1 ? v > best.v : v < best.v) best = { v, m };
+    if (s === 1) al = Math.max(al, v); else be = Math.min(be, v); if (be <= al) break;
+  }
+  return best;
+}
+function mgStart() {
+  if (mg.state === 'play') return; const bet = payBet(); if (!bet) return;
+  mg.bet = bet; mg.b = [4, 4, 4, 4, 4, 4, 0, 4, 4, 4, 4, 4, 4, 0]; mg.turn = Math.random() < .5 ? 0 : 1; mg.busy = false; mg.mood = 0; mg.winner = -1; mg.hand = null; mg.last = -1; mg.flash = {}; mg.state = 'play'; banners = [];
+  banner('Mangala', mg.turn ? 'Pamuk başlıyor' : 'Sen başlıyorsun', { dur: 1600, col: '#1f4e9c', y: .3 }); for (let i = 0; i < 8; i++) thud(.04, 2200 + i * 90, i * .05);
+  mgNext();
+}
+const wait2 = ms => new Promise(r => setTimeout(r, ms));
+async function mgPlay(s, i) {
+  if (mg.state !== 'play' || mg.turn !== s || mg.busy) return;
+  const r = mgMove(mg.b, s, i); if (!r) return;
+  mg.busy = true; mg.hand = { from: i, t0: performance.now() };
+  // taşları tek tek bırak
+  const cnt = mg.b[i]; mg.b[i] = 0; tone('triangle', 500, .05, .04);
+  let prev = i;
+  for (const p of r.path) { mg.fly = { from: prev, to: p, t0: performance.now(), k: p * 3 + prev }; await wait2(scene === 'mangala' ? 170 : 0); mg.fly = null; mg.b[p]++; prev = p; mg.hand = { at: p, t0: performance.now() }; mg.flash[p] = performance.now(); tone('sine', 900 + (p % 7) * 60, .05, .03); thud(.025, 2600); mgDust(p); }
+  await wait2(260); mg.hand = null;
+  for (const e of r.ev) {
+    if (e === 'again') { banner(s === 0 ? 'Bir daha oyna!' : 'Pamuk bir daha oynuyor', 'Son taş hazineye düştü', { dur: 1300, col: '#2a7a5a', y: .3 }); melody([4, 7], .1); }
+    else if (e.cap != null) { mg.flash[e.cap] = mg.flash[mgStore(s)] = performance.now(); banner((s === 0 ? 'Aldın! ' : 'Pamuk aldı: ') + '+' + (e.own != null ? e.n + 1 : e.n), e.own != null ? 'Boş kuyu: karşıdakini topladı' : 'Çift yaptı, hepsini topladı', { dur: 1400, col: s === 0 ? '#cf4b32' : '#1f4e9c', y: .3 }); thud(.12, 900); if (s === 0) melody([7, 9], .08); }
+    else if (e.sweep != null) { banner('Taşlar bitti', (e.sweep === 0 ? 'Karşıdaki ' + e.n + ' taş senin' : 'Kalan ' + e.n + ' taş Pamuk\'un'), { dur: 1600, col: '#1f4e9c', y: .3 }); }
+  }
+  mg.b = r.b; mg.last = r.last; mg.busy = false;
+  if (r.over) { mg.busy = true; setTimeout(() => { mg.busy = false; mgEnd(); }, 900); return; }
+  if (!r.again) mg.turn = 1 - s;
+  mgNext();
+}
+function mgNext() {
+  if (mg.state !== 'play' || mg.turn !== 1 || mg.busy) return;
+  setTimeout(() => {
+    if (scene !== 'mangala' || mg.state !== 'play' || mg.turn !== 1 || mg.busy) return;
+    const ms = mgMoves(mg.b, 1); if (!ms.length) return;
+    const m = easy() && Math.random() < .4 ? ms[Math.floor(Math.random() * ms.length)] : mgSearch(mg.b, 1, 6, -1e9, 1e9).m;
+    mgPlay(1, m);
+  }, 700 + Math.random() * 400);
+}
+function mgEnd() {
+  if (mg.state !== 'play') return; mg.state = 'over'; const me = mg.b[6], op = mg.b[13]; mg.winner = me > op ? 0 : op > me ? 1 : -2;
+  gameEvent('mangala', 'play');
+  if (mg.winner === 0) { const pay = mg.bet * 2; setBalance(balance + pay); lastWin = pay; banner('Kazandın!', me + ' – ' + op + ' · +' + mg.bet.toLocaleString('tr-TR') + ' akçe', { big: true, dur: 2800, y: .3 }); spawnCoins(40, 500, 900); melody([0, 2, 4, 5, 7], .12); gameEvent('mangala', 'win'); if (me >= 30) extEvent('mangala30'); }
+  else if (mg.winner === -2) { setBalance(balance + mg.bet); banner('Berabere', me + ' – ' + op + ' · bahis iade', { dur: 2400, col: '#2a7a5a', y: .3 }); }
+  else { mg.mood = 1; banner('Pamuk kazandı', me + ' – ' + op, { dur: 2600, col: '#1f4e9c', y: .3 }); tone('sine', 220, .4, .05, 0, 140); }
+  rollDrop();
+}
+function mgDown(w) {
+  MGL();
+  if (mg.state !== 'play') { const k = hitSet(MGB, w, ['mgMinus', 'mgPlus', 'mgGo']); if (k && !betKey(k)) mgStart(); return; }
+  if (mg.turn !== 0 || mg.busy) return; const L = MGL();
+  for (let i = 0; i <= 5; i++) { const p = mgPit(i); if (Math.abs(w.x - p.x) < L.pw / 2 && Math.abs(w.y - p.y) < L.ph * .6) { if (!mg.b[i]) { banner('Bu kuyu boş', null, { dur: 900, col: '#1f4e9c', top: true }); buzz(30); return; } buzz(10); mgPlay(0, i); return; } }
+}
+// ---------- çizim ----------
+const MG_STONE = ['#c0392b', '#1f4e9c', '#2a7a5a', '#d98a1c', '#8e44ad', '#2aa3a0', '#e8e0cc'];
+let mgDusts = [];
+function mgDust(i) { const p = mgPit(i), n = performance.now(); for (let k = 0; k < 6; k++) { const a = Math.random() * 6.3; mgDusts.push({ x: p.x, y: p.y, vx: Math.cos(a) * (1 + Math.random() * 2), vy: Math.sin(a) * (1 + Math.random() * 1.5) - .6, t0: n, s: 4 + Math.random() * 6 }); } }
+function mgStone(x, y, r, col, k) {   // cam gibi parlak taş
+  ctx.fillStyle = 'rgba(10,4,0,.42)'; ctx.beginPath(); ctx.ellipse(x + r * .22, y + r * .42, r * 1.02, r * .7, 0, 0, 7); ctx.fill();
+  const g = ctx.createRadialGradient(x - r * .38, y - r * .45, r * .08, x, y, r * 1.05); g.addColorStop(0, shade(col, .6)); g.addColorStop(.35, shade(col, .15)); g.addColorStop(.8, col); g.addColorStop(1, shade(col, -.45));
+  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, r, r * .88, (k % 5) * .3, 0, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(25,12,6,.55)'; ctx.lineWidth = Math.max(1, r * .1); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.ellipse(x - r * .38, y - r * .42, r * .26, r * .15, -.6, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.beginPath(); ctx.ellipse(x + r * .3, y + r * .4, r * .32, r * .14, -.4, 0, 7); ctx.fill();
+}
+function mgStones(cx, cy, n, rx, ry, key, r) {
+  const m = Math.min(n, 48), area = Math.max(m, 5);
+  for (let k = 0; k < m; k++) {
+    const layer = Math.floor(k / 14), kk = k % 14, a = kk * 2.399 + key + layer * 1.1, rad = Math.sqrt((kk + .5) / Math.min(14, area)) * .8 * (1 - layer * .12);
+    mgStone(cx + Math.cos(a) * rx * rad, cy + Math.sin(a) * ry * rad - layer * r * .45, r, MG_STONE[(k * 7 + key * 3) % MG_STONE.length], k + key);
+  }
+}
+function drawMangalaTable(c) {
+  const v = visRect(300), L = MGL(), w6 = L.pw * 6, bw = w6 + L.store * 2 + 70, bh = L.ph * 2 + 70, top = L.cy - bh / 2 - 120; seed(2500);
+  { const fl = sub([[v.x0 - 200, top], [v.x1 + 200, top], [v.x1 + 200, v.y1 + 300], [v.x0 - 200, v.y1 + 300]], 80, true); wash(c, fl, '#4a2a16', 3); floorShade(c, fl, L.cx, L.cy + 200); }
+  for (let i = -24; i <= 24; i++) ink(c, [[L.cx + i * 50, top + 2], [L.cx + i * 150, v.y1 + 300]], false, 2, '#24120a', 3);
+  const board = rr(L.cx - bw / 2, L.cy - bh / 2, bw, bh, 46, 30); dropShadow(c, board, 60, 34, .8); wash(c, board, '#8a5426', 2); texOver(c, board, 'wood', { alpha: .9, scale: 1.3, rot: 90 }); rimShade(c, board);
+  { c.save(); trace(c, board, true, 0); c.clip(); const g = c.createLinearGradient(0, L.cy - bh / 2, 0, L.cy + bh / 2); g.addColorStop(0, 'rgba(255,220,160,.28)'); g.addColorStop(.18, 'rgba(255,220,160,0)'); g.addColorStop(.8, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(20,8,0,.4)'); c.fillStyle = g; c.fillRect(L.cx - bw, L.cy - bh, bw * 2, bh * 2); c.restore(); }
+  ink(c, board, true, 4.5);
+  ink(c, rr(L.cx - bw / 2 + 14, L.cy - bh / 2 + 14, bw - 28, bh - 28, 36, 30), true, 2.5, '#e2b04e', 1.2);
+  for (let i = 0; i < 14; i++) {
+    const p = mgPit(i), hole = p.store ? rr(p.x - L.store / 2 + 6, L.cy - bh / 2 + 34, L.store - 12, bh - 68, 40, 24) : ell(p.x, p.y, L.pw * .42, L.ph * .4, 26);
+    wash(c, hole, '#3e2210', 1.5); texOver(c, hole, 'wood', { alpha: .5, scale: .8 }); innerShadow(c, hole, 26, .9, 12); ink(c, hole, true, 3);
+    { const lip = p.store ? null : ell(p.x, p.y + 3, L.pw * .43, L.ph * .41, 26); if (lip) ink(c, lip, true, 2, 'rgba(255,214,150,.35)', 1); }
+  }
+  ink(c, [[L.cx - w6 / 2, L.cy], [L.cx + w6 / 2, L.cy]], false, 2, 'rgba(226,176,78,.5)', 2);
+}
+function drawMangala(t) {
+  const L = MGL(), [cx, cy, cs] = L.cat;
+  if (!LAND) drawCatAt(cx, cy, cs, 0, 0, 'takke', t, mg.mood === 1, '#3a6b8a');
+  drawLayer(getLayers('mg')[0], 1);
+  if (LAND) drawCatAt(cx, cy, cs, 0, 0, 'takke', t, mg.mood === 1, '#3a6b8a');
+  setWorld(1);
+  const active = mg.state !== 'bet', b = active ? mg.b : [4, 4, 4, 4, 4, 4, 0, 4, 4, 4, 4, 4, 4, 0], now = t, my = mg.state === 'play' && mg.turn === 0 && !mg.busy;
+  for (let i = 0; i < 14; i++) {
+    const p = mgPit(i), R = p.store ? L.store * .4 : L.pw * .4, fl = mg.flash[i] && now - mg.flash[i] < 420 ? 1 - (now - mg.flash[i]) / 420 : 0;
+    const cnt = b[i] - (mg.fly && mg.fly.to === i ? 0 : 0);
+    if (p.store) mgStones(p.x, p.y, cnt, L.store * .3, L.ph * .82, i * 5, L.store * .13);
+    else mgStones(p.x, p.y, cnt, L.pw * .3, L.ph * .28, i * 5, Math.min(L.pw, L.ph) * .145);
+    if (fl) { ctx.save(); ctx.globalAlpha = fl * .6; ctx.fillStyle = '#f2cf74'; ctx.beginPath(); if (p.store) ctx.roundRect(p.x - L.store / 2 + 8, L.cy - L.ph - 25, L.store - 16, L.ph * 2 + 50, 36); else ctx.ellipse(p.x, p.y, L.pw * .44, L.ph * .42, 0, 0, 7); ctx.fill(); ctx.restore(); }
+    if (my && i <= 5 && b[i] && (easy() || ((STATS.mangala || {}).play || 0) < 3)) {   // ipucu rozeti
+      const r = mgMove(mg.b, 0, i), cap = r && r.ev.find(e => e && e.cap != null), tag = !r ? null : r.again ? '↻ tekrar' : cap ? '+' + (cap.own != null ? cap.n + 1 : cap.n) : null;
+      if (tag) { const bx = p.x, by = p.y - L.ph * .42, wv = tag.length > 3 ? 92 : 56, bob2 = Math.sin(now / 260 + i) * 3; ctx.fillStyle = r.again ? '#2a7a5a' : '#cf4b32'; ctx.beginPath(); ctx.roundRect(bx - wv / 2, by - 17 + bob2, wv, 34, 17); ctx.fill(); ctx.strokeStyle = '#f2cf74'; ctx.lineWidth = 2; ctx.stroke(); inkText(ctx, tag, bx, by + 1 + bob2, 22, '#fbf1da', { outline: false, fit: true }); } }
+    if (my && i <= 5 && b[i]) { const k = .55 + .45 * Math.sin(now / 200 + i); ctx.strokeStyle = `rgba(242,207,116,${k})`; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(p.x, p.y, L.pw * .45, L.ph * .43, 0, 0, 7); ctx.stroke(); }
+    // sayı
+    const ly = p.store ? L.cy - L.ph - 2 : i <= 5 ? p.y + L.ph * .5 + 26 : p.y - L.ph * .5 - 26;
+    ctx.fillStyle = 'rgba(20,10,4,.75)'; ctx.beginPath(); ctx.roundRect(p.x - 26, ly - 19, 52, 38, 19); ctx.fill();
+    inkText(ctx, String(b[i]), p.x, ly + 1, 30, p.store ? '#f2cf74' : '#fbf1da', { outline: false, fit: true });
+  }
+  inkText(ctx, 'HAZİNEN', mgPit(6).x - (LAND ? 0 : 34), L.cy + L.ph + 62, 26, '#f2cf74', { outline: INK, ow: 5, font: '"Caveat"', weight: 700 });
+  inkText(ctx, 'PAMUK', mgPit(13).x + (LAND ? 0 : 30), L.cy + L.ph + 62, 26, '#f4e8cc', { outline: INK, ow: 5, font: '"Caveat"', weight: 700 });
+  if (mg.fly) { const a = mgPit(mg.fly.from), z = mgPit(mg.fly.to), u = clamp((now - mg.fly.t0) / 160, 0, 1), e = u * u * (3 - 2 * u), x = lerp(a.x, z.x, e), y = lerp(a.y, z.y, e) - Math.sin(u * Math.PI) * 70, r = Math.min(L.pw, L.ph) * .11 * (1 + Math.sin(u * Math.PI) * .35);
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(lerp(a.x, z.x, e), lerp(a.y, z.y, e) + 10, r, r * .5, 0, 0, 7); ctx.fill(); mgStone(x, y, r, MG_STONE[mg.fly.k % MG_STONE.length], mg.fly.k); }
+  if (mgDusts.length) { mgDusts = mgDusts.filter(d => now - d.t0 < 450); for (const d of mgDusts) { const u = (now - d.t0) / 450; ctx.globalAlpha = (1 - u) * .5; ctx.fillStyle = '#f6dca0'; ctx.beginPath(); ctx.arc(d.x + d.vx * u * 40, d.y + d.vy * u * 40, d.s * (1 - u * .5), 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
+  if (mg.hand && mg.hand.at != null) { const p = mgPit(mg.hand.at), u = clamp((now - mg.hand.t0) / 150, 0, 1); ctx.save(); ctx.globalAlpha = 1 - u * .4; ctx.translate(p.x + 30, p.y - 60 - u * 6); ctx.font = '54px serif'; ctx.textAlign = 'center'; ctx.fillText('👇', 0, 0); ctx.restore(); }
+  const S_ = L.status;
+  if (mg.state !== 'play') { betRow(MGB, ['mgMinus', 'mgPlus', 'mgGo'], t, mg.state === 'over' ? 'YENİ' : 'BAŞLA'); if (mg.state === 'bet') statusTag(S_.x, S_.y, 'Kuyudan taşları al, sırayla dağıt; hazineni doldur', S_.w); }
+  else statusTag(S_.x, S_.y, mg.busy ? (mg.turn === 0 ? 'Taşlar dağılıyor…' : 'Pamuk oynuyor…') : mg.turn === 0 ? 'Sıra sende: parlayan bir kuyuya dokun' : 'Pamuk düşünüyor…', S_.w);
+}
+
+window.__mgScreen = (i) => { const p = mgPit(i); return toScreen(p.x, p.y); };
+window.__mgBtn = (k) => { MGL(); const b = MGB[k]; return toScreen(b.x, b.y); };
+window.__mg = mg;
+
+// =============================================================
 //  RULET  (Avrupa çarkı 0-36 · sayı 35:1 · renk/tek-çift/yarı 1:1 · düzine 2:1)
 // =============================================================
 const RL_ORDER = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26];
@@ -5482,6 +5774,7 @@ function frameBody(t) {
   else if (scene === 'tombala') drawTombala(t);
   else if (scene === 'yaris') drawYaris(t);
   else if (scene === 'domino') drawDominoScene(t);
+  else if (scene === 'mangala') drawMangala(t);
   else if (scene === 'barbut') drawBarbut(t);
   else if (scene === 'rulet') drawRulet(t);
   else {
@@ -5489,6 +5782,7 @@ function frameBody(t) {
     drawTableLive(t);
     if (LOBBYMODE) { drawLobby(t); drawLobbyButtons(t); } else drawModeSelect(t);
   }
+  drawSceneLight(t);
   drawParticles(dt);
   drawConfetti(dt, t);
   drawFloaters(t);
@@ -5514,6 +5808,7 @@ fontsReady.catch(() => {}).then(() => {
   dailyGift();
 });
 // test kancası
+window.__withCtx = (c, f) => { const o = ctx; ctx = c; NOWORLD = true; try { f({ drawCatAt, drawAvatarAt, tap: v => { lastTap = v; } }); } finally { ctx = o; NOWORLD = false; } };
 window.__iconURL = iconURL; window.__btScreen = (i, n) => { const q = btHandPos(i, n); return toScreen(q.x, q.y); }; window.__bjScreen = k => { const b = BJB[k]; return toScreen(b.x, b.y); }; window.__dmScreen = (i) => { const h = dm.hands[dm.me]; const q = dmHandPos(i, h.length); return toScreen(q.x, q.y); }; window.__dmEndScreen = side => { const tg = dmEndTargets(dmLayout()).find(x => x.side === side) || dmEndTargets(dmLayout())[0]; return toScreen(tg.x, tg.y); }; window.__dmBtn = k => { DML(); const b = DMB[k]; return toScreen(b.x, b.y); }; window.__okScreen = i => { const q = slotPos(i); return toScreen(q.x, q.y); }; window.__openBP = openBetPicker; window.__nazar = { get SEASON() { return SEASON; }, seasonAddXP, yolClaim, yolTier, activeSet, dmLayout, dmEndTargets, dmFitsSide, dmAutoPlay, dm, dmStart, dmPlace, dmCan, dmEnds, dmFits, dmDown, showProfile, giftSend, yr, yrStart, yrNewOdds, ITEMS, tvEndT: w => tvEnd(w), tb, tbStart, tbCard, tbDraw, tbOver, get betIdx() { return betIdx; }, betKey, addXP, inviteSend, inviteRecv, get peers() { return MP.peers; }, set peers(v) { MP.peers = v; }, WEEK: () => WEEK, weekPrize, weekRoll, setWEEK: w => { WEEK = w; }, btAIAct, setAV, KZ, kzBuy, kzReveal, kzNew, bt, btStart, btBidAct, btSetTrump, btPlay, btLegal, btAICard, btAIBid, btEstimate, ACHS: () => ACHS, EXT: () => EXT, extEvent, achCheck, mpWatch, teaSend, spect, setDiff: k => { DIFF = k; }, seatSub, ps, bb, rl, psPlay, psAIChoice, psStart, bbStart, bbRoll, rlPlace, rlSpin, openChest, questsToday, get XP() { return XP; }, get STATS() { return STATS; }, rlPayout, bjSplit, bjCanSplit, okAutoPlay, tvAutoPlay, emoSend, get emoToasts() { return emoToasts; }, cloudSave, mpTurnWatch, mpQuick, pickMode, get LOBBYMODE() { return LOBBYMODE; }, get scene() { return scene; }, bj, tv, ok, MP, giveItem, tvRoll, tvOptions, tvPlayerMove, okTake, okDiscard, okHand, bjoAct, bjoDeal, mpCreate, mpJoin, mpLeave, tvStart, okStart, openSheet, get INV() { return INV; }, get AV() { return AV; },  go, toWorld, bjDeal, get trans() { return trans; }, get state() { return state; }, get balance() { return balance; }, spin: () => pullLever(), force: (fn) => { const o = Math.random; Math.random = fn; setTimeout(() => Math.random = o, 30); } };
 })();
 </script>

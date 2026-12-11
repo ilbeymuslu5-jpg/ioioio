@@ -100,3 +100,10 @@ Telefon **dikey ve yatay** tutulabilir: her sahnenin yatay düzeni ayrıdır (ya
 - **Ses:** Hicaz makamında saz teli tınısı, mekanik makara sesleri, titreşim.
 - Canva ile üretilen görsel, duvardaki tablo olarak kullanılıyor (`assets/bg.png`).
 - Simüle edilmiş geri ödeme oranı ≈ %95.
+
+## Lig atlama güncellemesi
+- **Mangala**: 6+6 kuyu, hazine, çift yakalama, boş kuyu yakalama, kuyular bitince süpürme. Pamuk'a karşı derinlik-6 alfa-beta yapay zekâ. Taşlar yay çizerek tek tek uçar, toz kalkar. Kolay modda ve ilk 3 oyunda kuyuların üstünde "↻ tekrar" / "+n" ipucu rozetleri.
+- **Kediler yeniden çizildi**: hacimli kafa gölgesi, ağız tüyü, allık, yanak tüyleri, irisli parlak gözler, kulak içi gölgesi. Kökten uca incelen ve gecikmeli zincirle sallanan kuyruk, asimetrik patiler, gövdeden ayrı nefes.
+- **Canlılık**: 2–5 sn'de bir düzensiz (bazen çift) göz kırpma, yaylanarak oturan kulak seğirmesi, son dokunulan yere bakan gözler ve onu gecikmeyle izleyen kafa.
+- **Işık**: fenerlerden masaya düşen titrek sıcak ışık, pencereden süzülen huzmeler, büyük kazançlarda dönen altın ışınlar ve parlama.
+- **Galibiyet serisi**: beceri oyunlarında (tavla, okey, pişti, batak, domino, mangala, 21) art arda kazanınca seri başına +%10 XP (en fazla +%50), HUD'da alev rozeti.
