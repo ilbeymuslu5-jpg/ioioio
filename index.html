@@ -1412,7 +1412,7 @@ function updateTrans(t) {
   if (trans.done) return;
   const u = (t - trans.t0) / 900;
   if (u >= .5 && !trans.switched) {
-    trans.switched = true; scene = trans.to; banners = []; coins = []; sparks = [];
+    trans.switched = true; scene = trans.to; banners = []; coins = []; sparks = []; fxList = [];
     for (const k in layerCache) if (k !== 'bg') delete layerCache[k];
     LOB.inT = 0; confetti = [];
     if (trans.after) { trans.after(); trans.after = null; }
@@ -1429,6 +1429,7 @@ function updateTrans(t) {
     if (scene === 'yaris' && yr.state !== 'run') { yr.state = 'bet'; yr.pick = -1; banner('Kedi Yarışı', 'Kedini seç, bahsini koy', { dur: 2200, col: '#1f4e9c', top: true }); }
     if (scene === 'domino' && dm.mode !== 'online' && dm.state !== 'play') { dm.state = 'bet'; dm.chain = []; dm.hands = [[], []]; banner('Domino', 'Bahsini seç, BAŞLA\'ya bas', { dur: 2200, col: '#1f4e9c', y: .3 }); }
     if (scene === 'mangala' && mg.state !== 'play') { mg.state = 'bet'; banner('Mangala', 'Bahsini seç, BAŞLA\'ya bas', { dur: 2200, col: '#1f4e9c', y: .3 }); }
+    SAY = null; if (!['lobby', 'slot', 'rulet', 'kazi', 'tombala', 'yaris'].includes(scene) && !MP.code) setTimeout(() => { if (scene === trans.to) catSay('greet', true); }, 1500);
     if (scene === 'rulet') banner('Rulet', 'Tahtaya fiş koy, ÇEVİR\'e bas', { dur: 2200, col: '#1f4e9c', top: true });
     if (scene === 'slot') banner('Bol şans!', 'Kolu aşağı çek ya da ÇEVİR\'e bas', { dur: 2400, col: '#1f4e9c' });
     trans.x = W / 2; trans.y = H / 2; mpPresence();
@@ -1691,6 +1692,29 @@ function finishPiece(c, pts, w, h, paper = true) {
   c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.fillStyle = g; c.fillRect(0, 0, w, h); c.restore();
   c.save(); c.globalAlpha = .5; c.strokeStyle = '#fff'; c.lineWidth = 1.4; c.beginPath(); c.roundRect(6, 6, w - 12, h - 12, 9); c.stroke(); c.restore();
 }
+// ---------- 3B kart: yüksekliğe göre gölge, çevirme, parlama ----------
+function drawCard3(c, x, y, sc = 1, rot = 0, face = true, a = 1, lift = 0, flip = -1) {
+  let sx = 1, fc = face;
+  if (flip >= 0) { sx = Math.max(.04, Math.abs(Math.cos(flip * Math.PI))); fc = flip > .5 ? face : !face; }
+  const spr = fc ? cardSprite(c.r + c.s, k => drawCardFace(k, c.r, c.s)) : cardSprite('back' + AV.back, drawCardBack), s2 = sc * (1 + lift * .12);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = a;
+  shadowRect(-60 * s2 * sx + lift * 26 * sc, -85 * s2 + lift * 34 * sc, 120 * s2 * sx, 170 * s2, 12 * sc, .6 - lift * .28, (10 + lift * 26) * sc, (16 + lift * 30) * sc);
+  ctx.scale(sx, 1); ctx.drawImage(spr, -60 * s2, -85 * s2, 120 * s2, 170 * s2);
+  if (lift > .05 || flip >= 0) { const sh = flip >= 0 ? (1 - sx) * .5 : lift * .35, g = ctx.createLinearGradient(-60 * s2, -85 * s2, 60 * s2, 85 * s2), p = (performance.now() / 600) % 1;
+    g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(clamp(p - .12, 0, 1), 'rgba(255,255,255,0)'); g.addColorStop(p, `rgba(255,250,230,${sh})`); g.addColorStop(clamp(p + .12, 0, 1), 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(-60 * s2, -85 * s2, 120 * s2, 170 * s2, 10 * s2); ctx.fill(); }
+  ctx.restore(); ctx.globalAlpha = 1;
+}
+let fxList = [];
+function fxPuff(x, y, n = 9, col = '#f6e2b4', spread = 1) { const t0 = performance.now(); for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2 + Math.random() * .5; fxList.push({ k: 'p', x, y, vx: Math.cos(a) * (1.5 + Math.random() * 2) * spread, vy: Math.sin(a) * (.8 + Math.random()) * spread, t0, s: 5 + Math.random() * 7, col, life: 420 + Math.random() * 200 }); } fxList.push({ k: 'r', x, y, t0, life: 320, s: 60 * spread }); }
+function drawFx(t) {
+  if (!fxList.length) return; setWorld(1); fxList = fxList.filter(f => t - f.t0 < f.life);
+  for (const f of fxList) { const u = (t - f.t0) / f.life;
+    if (f.k === 'r') { ctx.strokeStyle = `rgba(255,240,200,${(1 - u) * .45})`; ctx.lineWidth = 5 * (1 - u); ctx.beginPath(); ctx.ellipse(f.x, f.y, f.s * (.5 + u), f.s * .6 * (.5 + u), 0, 0, 7); ctx.stroke(); continue; }
+    const e = 1 - Math.pow(1 - u, 2); ctx.globalAlpha = (1 - u) * .55; ctx.fillStyle = f.col; ctx.beginPath(); ctx.arc(f.x + f.vx * e * 34, f.y + f.vy * e * 34 - u * 10, f.s * (1 - u * .4), 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1;
+}
+const flyLand = (f, x, y, n, sp) => { if (!f.landed) { f.landed = true; fxPuff(x, y, n, undefined, sp); } };
 function cardSprite(key, fn) {
   const b = BOIL % 2, k = key + b;
   if (!cardCache[k]) {
@@ -2119,6 +2143,42 @@ function catPaws(c, fur) {
   for (const [x, yy, r] of [[64, 294, -.12], [136, 289, .18]]) { const p = ell(x, yy, 24, 15, 16).map(([px, py]) => [x + (px - x) * Math.cos(r) - (py - yy) * Math.sin(r), yy + (px - x) * Math.sin(r) + (py - yy) * Math.cos(r)]); wash(c, p, fur, 1); c.save(); trace(c, p, true, 0); c.clip(); c.fillStyle = 'rgba(40,18,6,.22)'; c.fillRect(x - 30, yy + 2, 60, 20); c.restore(); ink(c, p, true, 2.8); ink(c, [[x - 7 + r * 20, yy - 9], [x - 8 + r * 20, yy + 4]], false, 1.6); ink(c, [[x + 7 + r * 20, yy - 9], [x + 8 + r * 20, yy + 4]], false, 1.6); }
 }
 let lastTap = { x: 500, y: 900, t: -1e9 };
+// ---------- konuşan kediler ----------
+const catSpots = {}; let SAY = null, sayNext = 0, mineSince = 0, nudgeT = 0;
+const CATLINES = {
+  greet: ['Hoş geldin, otur bakalım.', 'Bugün şanslı hissediyorum… miyav.', 'Çayını al, başlayalım.', 'Yine mi sen? Hazır ol!', 'Patilerim ısındı bile.', 'Bir el atalım mı?'],
+  catwin: ['Hehe, bu el benim!', 'Patiler hiç yanılmaz.', 'Üzülme, bir dahakine…', 'Miyav! Kazandım!', 'Nazar değmesin bana.', 'Bıyıklarımın hakkı bu!'],
+  catlose: ['Hmm… şansın yaver gitti.', 'Bir daha oynayalım!', 'Patim kaydı, yemin ederim.', 'Maşallah, iyi oynadın.', 'Bıyıklarım titredi…', 'Peki peki, bu seferlik.'],
+  nudge: ['Hadi, sıra sende…', 'Düşünürken uyuyakalacağım.', 'Mırr… bekliyorum.', 'Acele etme ama… hadi!'],
+  catcap: ['Bunları alıyorum!', 'Hop, benim oldu.', 'Tıkır tıkır!'], mycap: ['Vay be!', 'Off, o benimdi!', 'Dikkat etmem lazım…'], pisti: ['Pişti mi?! Olamaz!', 'Vay pişti ha!']
+};
+function catSay(kind, force) {
+  const now = performance.now(); if (!force && now < sayNext) return; const L = CATLINES[kind] || [kind];
+  let txt = L[Math.floor(Math.random() * L.length)]; if (SAY && SAY.text === txt) txt = L[(L.indexOf(txt) + 1) % L.length];
+  SAY = { text: txt, t0: now, dur: 2300 + txt.length * 40 }; sayNext = now + 3500; tone('sine', 820 + Math.random() * 200, .05, .02); tone('sine', 1100, .04, .015, .06);
+}
+function drawSay(t) {
+  if (!SAY || scene === 'lobby' || scene === 'slot') return; const age = t - SAY.t0; if (age > SAY.dur) { SAY = null; return; }
+  let sp = null; for (const k in catSpots) { const c = catSpots[k]; if (t - c.t < 120 && (!sp || c.sc > sp.sc)) sp = c; } if (!sp) return;
+  setWorld(.8); const v = visRect(0), n = Math.min(SAY.text.length, Math.floor(age / 28)), txt = SAY.text.slice(0, n), sc = easeOutBack(clamp(age / 260, 0, 1)), out = clamp((SAY.dur - age) / 250, 0, 1);
+  const fs = Math.max(34, (BIGTXT ? 24 : 20) / S), lh = fs * 1.12; ctx.font = `700 ${fs}px "Caveat", cursive`; const words = SAY.text.split(' '), lines = []; let cur = '';
+  for (const w of words) { const tt = cur ? cur + ' ' + w : w; if (ctx.measureText(tt).width > 300 * fs / 34 && cur) { lines.push(cur); cur = w; } else cur = tt; } lines.push(cur);
+  const bw = Math.max(...lines.map(l => ctx.measureText(l).width)) + fs * 1.3, bh = lines.length * lh + fs * .75, side = sp.x + 90 * sp.sc + bw > v.x1 - 20 ? -1 : 1;
+  let bx = side > 0 ? sp.x + 70 * sp.sc : sp.x - 70 * sp.sc - bw, by = sp.y - 150 * sp.sc - bh; by = Math.max(v.y0 + 150, by); bx = clamp(bx, v.x0 + 20, v.x1 - bw - 20);
+  const ax = side > 0 ? bx + 26 : bx + bw - 26;
+  ctx.save(); ctx.globalAlpha = out; ctx.translate(ax, by + bh); ctx.scale(sc, sc); ctx.translate(-ax, -(by + bh));
+  ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.roundRect(bx + 4, by + 6, bw, bh, 22); ctx.fill();
+  ctx.fillStyle = '#fbf4e2'; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 22); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(ax - 14, by + bh - 2); ctx.lineTo(sp.x + side * 30 * sp.sc, sp.y - 100 * sp.sc); ctx.lineTo(ax + 10, by + bh - 2); ctx.fill(); ctx.stroke(); ctx.fillRect(ax - 12, by + bh - 6, 21, 6);
+  let left = n; lines.forEach((l, i) => { const part = l.slice(0, Math.max(0, left)); left -= l.length + 1; ctx.fillStyle = INK; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = `700 ${fs}px "Caveat", cursive`; ctx.fillText(part, bx + fs * .65, by + fs * .38 + lh * (i + .5)); });
+  ctx.restore();
+}
+function sayTick(t) {   // uzun bekleyişte dürt
+  if (scene === 'lobby' || scene === 'slot') { mineSince = 0; return; }
+  if (t - mineSeen > 400) mineSince = 0; else if (!mineSince) mineSince = t;
+  if (mineSince && t - mineSince > 14000 && t - lastTap.t > 14000 && t - nudgeT > 25000) { nudgeT = t; catSay('nudge', true); }
+}
+let mineSeen = 0;
 const hrand = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 function catBlink(t, v) {   // 2–5 sn'de bir, düzensiz; ara sıra çift kırpma
   const k = Math.floor(t / 4000), base = k * 4000 + hrand(k * 7 + v * 13) * 2600 + v * 310, d = t - base;
@@ -2145,6 +2205,7 @@ function drawCatAt(x, y, sc, rot, v, hat, t, happy, body = '#7a1e28') {
   catGlow(x, y, sc, t); catBody(ctx, bd, body, fur, t, v);
   ink(ctx, [[60, 162], [100, 205], [140, 162]], false, 4, '#d9a441', 1);
   catPaws(ctx, '#fbf8f2');
+  catSpots['c' + v] = { x, y, sc, t };
   catGaze(x, y, t, v); catEars(t, v, happy);
   { const hx = catHead('c' + v, CATGAZE.x), br = Math.sin(t * .002 + v - .6) * 1.6; ctx.save(); ctx.translate(100 + hx * 5, 170 - br); ctx.rotate(hx * .07); ctx.translate(-100, -170);
     drawKedi(ctx, catBlink(t, v), happy, v); if (hat) drawHat(ctx, hat); ctx.restore(); }
@@ -2174,6 +2235,7 @@ function drawStreak(x, y) {
   inkText(ctx, '×' + STREAK.n, 30, 0, 20, '#ffd27a', { outline: false, fit: true }); ctx.restore();
 }
 function statusTag(x, y, txt, w = 360) {
+  if (/^(Sıra sende|Sıran)/.test(String(txt))) mineSeen = performance.now();
   if (spect() && /^(Sıra sende|Sıran|Sen )/.test(String(txt))) txt = 'İzliyorsun · sıra: ' + (mpTurnUid() ? mpName(mpTurnUid()) : '…');
   seed(68); const hs = Math.min(1.7, Math.max(1, (MINTXT * 1.5) / (34 * Math.max(.01, S)))); let fs = 34 * hs, lines = [String(txt)];
   ctx.font = `700 ${fs}px "Caveat", cursive`;
@@ -2695,7 +2757,7 @@ function drawOkey(t) {
   const bl = 0; drawLayer(getLayers('ok')[bl], 1);
   setWorld(1);
   const now = t, TW = 70, TH = 100;
-  const drawT = (tile, face, x, y, sc = 1, rot = 0, alpha = 1) => { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = alpha; shadowRect(-TW * sc / 2, -TH * sc / 2, TW * sc, TH * sc, 8 * sc, .55, 7 * sc, 10 * sc); ctx.drawImage(tileSpr(face ? tile : 'back'), -TW * sc / 2, -TH * sc / 2, TW * sc, TH * sc); ctx.restore(); ctx.globalAlpha = 1; };
+  const drawT = (tile, face, x, y, sc = 1, rot = 0, alpha = 1, lift = 0) => { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = alpha; shadowRect(-TW * sc / 2 + lift * 18 * sc, -TH * sc / 2 + lift * 26 * sc, TW * sc, TH * sc, 8 * sc, .55 - lift * .25, (7 + lift * 18) * sc, (10 + lift * 22) * sc); if (lift) ctx.scale(1 + lift * .1, 1 + lift * .1); ctx.drawImage(tileSpr(face ? tile : 'back'), -TW * sc / 2, -TH * sc / 2, TW * sc, TH * sc); ctx.restore(); ctx.globalAlpha = 1; };
   for (let seat = 0; seat < 4; seat++) {
     if (seat === ok.me) continue; const dp = dpos(seat), R = OK_RACK[dp];
     const n = ok.state === 'play' || ok.state === 'over' ? ok.hands[seat].filter(x => !(x.arrive > now)).length : 0;
@@ -2730,7 +2792,7 @@ function drawOkey(t) {
   }
   if (ok.drag && ok.drag.moved) { const tile = ok.slots[ok.drag.i]; if (tile) drawT(tile, true, ok.drag.x, ok.drag.y - 40, OKL.ts * 1.2, Math.sin(t / 120) * .04); }
   ok.fly = ok.fly.filter(f => now < f.t0 + f.dur + 30);
-  for (const f of ok.fly) { if (now < f.t0) continue; const u = clamp((now - f.t0) / f.dur, 0, 1), e = 1 - Math.pow(1 - u, 3); drawT(f.tile, f.face, lerp(f.x0, f.x1, e), lerp(f.y0, f.y1, e) - Math.sin(u * Math.PI) * 50, lerp(f.sc0, f.sc1, e), (1 - e) * .5); }
+  for (const f of ok.fly) { if (now < f.t0) continue; const u = clamp((now - f.t0) / f.dur, 0, 1), e = 1 - Math.pow(1 - u, 3); drawT(f.tile, f.face, lerp(f.x0, f.x1, e), lerp(f.y0, f.y1, e) - Math.sin(u * Math.PI) * 50, lerp(f.sc0, f.sc1, e), (1 - e) * .5, 1, Math.sin(u * Math.PI)); if (u > .95) flyLand(f, f.x1, f.y1 + 40, 5, .7); }
   const [sx, sy, sw] = OKL.status;
   if (ok.state === 'bet' || ok.state === 'over') {
     if (ok.mode === 'ai') betRow(OKB, ['okMinus', 'okPlus', 'okGo'], t, ok.state === 'over' ? 'YENİ EL' : 'BAŞLA');
@@ -4007,9 +4069,14 @@ const XPPLAY = { mangala: 10, domino: 8, yaris: 2, tombala: 6, kazi: 1, batak: 1
 const FEAT_GAMES = ['mangala', 'domino', 'yaris', 'bj', 'okey', 'tavla', 'pisti', 'barbut', 'rulet', 'batak', 'tombala', 'slot'];
 const featGame = () => FEAT_GAMES[hashStr('feat' + new Date().toDateString()) % FEAT_GAMES.length];
 const STREAK_G = ['tavla', 'okey', 'pisti', 'batak', 'domino', 'mangala', 'bj'];
-let STREAK = store.get('streak', { n: 0, best: 0 }), streakRes = null;
+let STREAK = store.get('streak', { n: 0, best: 0 }), streakRes = null, sayRes = null;
 function streakBonus() { return Math.min(5, STREAK.n) * 10; }
 function gameEvent(g, e) {
+  if (['bj', 'tavla', 'okey', 'pisti', 'batak', 'domino', 'mangala', 'barbut'].includes(g) && !MP.code && (e === 'play' || e === 'win')) {
+    if (!sayRes) { sayRes = { won: false }; setTimeout(() => { const r = sayRes; sayRes = null; setTimeout(() => catSay(r.won ? 'catlose' : 'catwin', true), 900); }, 300); }
+    if (e === 'win') sayRes.won = true;
+  }
+  if (e === 'pisti' && !MP.code) setTimeout(() => catSay('pisti', true), 600);
   if (STREAK_G.includes(g) && !MP.code && (e === 'play' || e === 'win')) {   // play/win sırası oyuna göre değişir: kısa pencerede topla
     if (!streakRes) { streakRes = { won: false }; setTimeout(() => { const r = streakRes; streakRes = null;
       if (r.won) { STREAK.n++; STREAK.best = Math.max(STREAK.best, STREAK.n); streakT = performance.now(); if ([3, 5, 10, 20].includes(STREAK.n)) setTimeout(() => banner(STREAK.n + ' galibiyet serisi!', '+%' + streakBonus() + ' XP bonusu', { dur: 1800, col: '#cf4b32', top: true }), 1800); }
@@ -4396,7 +4463,7 @@ function psPlay(s, i, fromRemote) {
   const hand = ps.hands[s], c = hand[i]; if (!c) return;
   hand.splice(i, 1);
   const top = ps.pile[ps.pile.length - 1], L = PSL(), from = psMine(s) ? L.hand : L.opp;
-  ps.fly.push({ c, x0: from.x, y0: from.y, x1: L.pile.x, y1: L.pile.y, t0: performance.now(), dur: 360, face: true });
+  ps.fly.push({ c, x0: from.x, y0: from.y, x1: L.pile.x, y1: L.pile.y, t0: performance.now(), dur: psMine(s) ? 360 : 420, face: true, flip: !psMine(s) });
   thud(.06, 3000);
   let msg = null;
   if (top && (c.r === top.r || c.r === 'J')) {
@@ -4465,7 +4532,7 @@ function drawPisti(t) {
   drawLayer(getLayers('ps')[0], 1);
   if (LAND) person();
   setWorld(1);
-  const card = (c, x, y, sc = 1, rot = 0, face = true, a = 1) => { const spr = face ? cardSprite(c.r + c.s, k => drawCardFace(k, c.r, c.s)) : cardSprite('back' + AV.back, drawCardBack); ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = a; shadowRect(-60 * sc, -85 * sc, 120 * sc, 170 * sc, 12 * sc, .6, 10 * sc, 16 * sc); ctx.drawImage(spr, -60 * sc, -85 * sc, 120 * sc, 170 * sc); ctx.restore(); ctx.globalAlpha = 1; };
+  const card = (c, x, y, sc = 1, rot = 0, face = true, a = 1, lift = 0, flip = -1) => drawCard3(c, x, y, sc, rot, face, a, lift, flip);
   if (ps.mode === 'online') drawSeatLabel(C.x, C.y + (LAND ? 175 : -95), oppSeat ? psName(opp) : 'Rakip bekleniyor…', oppSeat, ps.turn === opp);
   if (ps.state !== 'bet') {
     // deste
@@ -4484,7 +4551,7 @@ function drawPisti(t) {
     if (ps.sweep && now > ps.sweep.t0 && now < ps.sweep.t0 + 400) { const u = (now - ps.sweep.t0) / 400, P = psMine(ps.sweep.s) ? L.capMe : L.capOpp; for (let k = 0; k < Math.min(5, ps.sweep.n); k++) card({ r: 'A', s: 'maca' }, lerp(L.pile.x, P.x, u) + k * 6, lerp(L.pile.y, P.y, u) - Math.sin(u * Math.PI) * 60, lerp(.95, .6, u), u * 2, false); }
     // uçan kartlar
     ps.fly = ps.fly.filter(f => now < f.t0 + f.dur + 20);
-    ps.fly.forEach(f => { const u = clamp((now - f.t0) / f.dur, 0, 1), e = 1 - Math.pow(1 - u, 3); card(f.c, lerp(f.x0, f.x1, e), lerp(f.y0, f.y1, e) - Math.sin(u * Math.PI) * 70, lerp(1.1, .95, e), (1 - e) * .6, true); });
+    ps.fly.forEach(f => { const u = clamp((now - f.t0) / f.dur, 0, 1), e = 1 - Math.pow(1 - u, 3), h = Math.sin(u * Math.PI); card(f.c, lerp(f.x0, f.x1, e), lerp(f.y0, f.y1, e) - h * 70, lerp(1.1, .95, e) * (u > .9 ? 1 - Math.sin((u - .9) * 31) * .04 : 1), (1 - e) * .6, true, 1, h, f.flip ? Math.min(1, u * 1.4) : -1); if (u > .95) flyLand(f, f.x1, f.y1 + 60, 8, 1.2); });
     // elim
     const hand = ps.hands[me] || [], myTurn = ps.state === 'play' && ps.turn === me;
     hand.forEach((c, i) => { const p = psHandPos(i, hand.length), top = ps.pile[ps.pile.length - 1], can = myTurn && top && (c.r === top.r || c.r === 'J'), lift = myTurn ? Math.sin(t / 300 + i) * 4 : 0; card(c, p.x, p.y - (can ? 22 : 0) + lift, 1.15, (i - (hand.length - 1) / 2) * .05, true); if (can) { ctx.strokeStyle = '#f2cf74'; ctx.lineWidth = 5; ctx.globalAlpha = .5 + .5 * Math.sin(t / 160); ctx.strokeRect(p.x - 72, p.y - 22 - 102, 144, 204); ctx.globalAlpha = 1; } });
@@ -4514,7 +4581,7 @@ function psRemote(d, prev) {
   const newRound = !pg || prev.round !== d.round;
   // rakibin attığı kartı uçur
   if (!newRound && g.last && (!pg.last || JSON.stringify(pg.last) !== JSON.stringify(g.last) || pg.turn !== g.turn) && !psMine(g.last.s)) {
-    const L = PSL(); ps.fly.push({ c: g.last.c, x0: L.opp.x, y0: L.opp.y, x1: L.pile.x, y1: L.pile.y, t0: performance.now(), dur: 360, face: true }); thud(.06, 3000);
+    const L = PSL(); ps.fly.push({ c: g.last.c, x0: L.opp.x, y0: L.opp.y, x1: L.pile.x, y1: L.pile.y, t0: performance.now(), dur: 420, face: true, flip: true }); thud(.06, 3000);
     const before = pg.pisti[g.last.s], after = g.pisti[g.last.s];
     if (after > before) setTimeout(() => { banner(after - before === 20 ? 'VALE PİŞTİ!' : 'PİŞTİ!', psName(g.last.s) + ' yaptı', { big: true, dur: 1800, col: '#1f4e9c', y: .42 }); tone('sine', 300, .3, .05, 0, 200); }, 380);
     if (g.cap[g.last.s].length > pg.cap[g.last.s].length) ps.sweep = { s: g.last.s, t0: performance.now() + 380, n: g.cap[g.last.s].length - pg.cap[g.last.s].length };
@@ -4747,7 +4814,7 @@ function btPlay(s, i) {
   btFlyIn(s, c);
   btAfterCard(); btPush(); btNextAI();
 }
-function btFlyIn(s, c) { const L = BTL(), v = btV(s), from = L.seat[v], to = { x: L.trickC.x + L.off[v][0], y: L.trickC.y + L.off[v][1] }; bt.fly.push({ c, x0: from.x, y0: from.y, x1: to.x, y1: to.y, t0: performance.now(), dur: 320 }); thud(.06, 3000); }
+function btFlyIn(s, c) { const L = BTL(), v = btV(s), from = L.seat[v], to = { x: L.trickC.x + L.off[v][0], y: L.trickC.y + L.off[v][1] }; bt.fly.push({ c, x0: from.x, y0: from.y, x1: to.x, y1: to.y, t0: performance.now(), dur: btMine(s) ? 320 : 380, flip: !btMine(s) }); thud(.06, 3000); }
 function btAfterCard() {
   if (bt.trick.length === 4) {
     const w = btCur(bt.trick, bt.trump).s; bt.tricks[w]++; bt.lastTrick = bt.trick; bt.lastWin = w; bt.show = { trick: bt.trick, w, t0: performance.now() }; bt.trick = []; bt.turn = w;
@@ -4883,7 +4950,7 @@ function drawBatak(t) {
   drawLayer(getLayers('bt')[0], 1);
   person(1); person(3);
   setWorld(1);
-  const card = (c, x, y, sc = 1, rot = 0, face = true, a = 1) => { const spr = face ? cardSprite(c.r + c.s, k => drawCardFace(k, c.r, c.s)) : cardSprite('back' + AV.back, drawCardBack); ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = a; shadowRect(-60 * sc, -85 * sc, 120 * sc, 170 * sc, 12 * sc, .6, 10 * sc, 16 * sc); ctx.drawImage(spr, -60 * sc, -85 * sc, 120 * sc, 170 * sc); ctx.restore(); ctx.globalAlpha = 1; };
+  const card = (c, x, y, sc = 1, rot = 0, face = true, a = 1, lift = 0, flip = -1) => drawCard3(c, x, y, sc, rot, face, a, lift, flip);
   const now = t, active = bt.state !== 'bet', playing = ['bid', 'trump', 'play'].includes(bt.state);
   for (let v = 1; v <= 3; v++) {
     const s = seatOf(v), [lx, ly] = L.lab[v], hot = playing && bt.turn === s, st = btOnline() && !bt.bots[s] && MP.t && MP.t.seats[s];
@@ -4901,7 +4968,7 @@ function drawBatak(t) {
     if (showing && now - bt.show.t0 > 350) { const o = L.off[btV(bt.show.w)]; ctx.strokeStyle = '#f2cf74'; ctx.lineWidth = 5; ctx.globalAlpha = .6 + .4 * Math.sin(now / 90); ctx.strokeRect(L.trickC.x + o[0] - 58, L.trickC.y + o[1] - 80, 116, 160); ctx.globalAlpha = 1; }
     if (bt.show && !showing && now - bt.show.t0 < 1570) { const u = (now - bt.show.t0 - 1150) / 420, P2 = L.seat[btV(bt.show.w)]; bt.show.trick.forEach((p, k) => card(p.c, lerp(L.trickC.x, P2.x, u) + k * 5, lerp(L.trickC.y, P2.y, u), lerp(.9, .5, u), u * 2, false, 1 - u * .5)); }
     bt.fly = bt.fly.filter(f => now < f.t0 + f.dur + 20);
-    bt.fly.forEach(f => { const u = clamp((now - f.t0) / f.dur, 0, 1), e = 1 - Math.pow(1 - u, 3); card(f.c, lerp(f.x0, f.x1, e), lerp(f.y0, f.y1, e) - Math.sin(u * Math.PI) * 50, lerp(.8, .9, e), (1 - e) * .5, true); });
+    bt.fly.forEach(f => { const u = clamp((now - f.t0) / f.dur, 0, 1), e = 1 - Math.pow(1 - u, 3), h = Math.sin(u * Math.PI); card(f.c, lerp(f.x0, f.x1, e), lerp(f.y0, f.y1, e) - h * 50, lerp(.8, .9, e), (1 - e) * .5, true, 1, h, f.flip ? Math.min(1, u * 1.4) : -1); if (u > .95) flyLand(f, f.x1, f.y1 + 50, 6, .9); });
     const hand = bt.hands[me] || [], my = bt.state === 'play' && btMine(bt.turn) && !showing, legal = my ? btLegal(hand, bt.trick, bt.trump, bt.broken) : hand;
     hand.forEach((c, i) => { const p = btHandPos(i, hand.length), ok2 = legal.includes(c), u = clamp((t - (bt.dealT || 0) - i * 70) / 320, 0, 1); if (u <= 0) return; const e = 1 - Math.pow(1 - u, 3); card(c, lerp(L.trickC.x, p.x, e), lerp(L.trickC.y, p.y, e) - (my && ok2 ? 26 : 0) - Math.sin(u * Math.PI) * 40, lerp(.6, p.sc, e), (i - (hand.length - 1) / 2) * .025 + (1 - e) * 1.2, u > .5, my && !ok2 ? .55 : 1); });
     if (bt.state !== 'bid' && bt.state !== 'trump') inkText(ctx, (btOnline() && MP.seat < 0 ? btName(me) : 'Senin') + ' el: ' + bt.tricks[me] + (bt.bidder === me ? ' / ' + bt.bid : ''), L.hand.x, L.hand.y + (LAND ? 115 : bt.state === "play" && bt.hands[me].length > 7 ? 260 : 120), 30, '#f4e8cc', { outline: INK, ow: 4, font: '"Caveat"', weight: 700 });
@@ -5460,7 +5527,7 @@ async function mgPlay(s, i) {
   await wait2(260); mg.hand = null;
   for (const e of r.ev) {
     if (e === 'again') { banner(s === 0 ? 'Bir daha oyna!' : 'Pamuk bir daha oynuyor', 'Son taş hazineye düştü', { dur: 1300, col: '#2a7a5a', y: .3 }); melody([4, 7], .1); }
-    else if (e.cap != null) { mg.flash[e.cap] = mg.flash[mgStore(s)] = performance.now(); banner((s === 0 ? 'Aldın! ' : 'Pamuk aldı: ') + '+' + (e.own != null ? e.n + 1 : e.n), e.own != null ? 'Boş kuyu: karşıdakini topladı' : 'Çift yaptı, hepsini topladı', { dur: 1400, col: s === 0 ? '#cf4b32' : '#1f4e9c', y: .3 }); thud(.12, 900); if (s === 0) melody([7, 9], .08); }
+    else if (e.cap != null) { mg.flash[e.cap] = mg.flash[mgStore(s)] = performance.now(); catSay(s === 0 ? 'mycap' : 'catcap'); banner((s === 0 ? 'Aldın! ' : 'Pamuk aldı: ') + '+' + (e.own != null ? e.n + 1 : e.n), e.own != null ? 'Boş kuyu: karşıdakini topladı' : 'Çift yaptı, hepsini topladı', { dur: 1400, col: s === 0 ? '#cf4b32' : '#1f4e9c', y: .3 }); thud(.12, 900); if (s === 0) melody([7, 9], .08); }
     else if (e.sweep != null) { banner('Taşlar bitti', (e.sweep === 0 ? 'Karşıdaki ' + e.n + ' taş senin' : 'Kalan ' + e.n + ' taş Pamuk\'un'), { dur: 1600, col: '#1f4e9c', y: .3 }); }
   }
   mg.b = r.b; mg.last = r.last; mg.busy = false;
@@ -5782,7 +5849,9 @@ function frameBody(t) {
     drawTableLive(t);
     if (LOBBYMODE) { drawLobby(t); drawLobbyButtons(t); } else drawModeSelect(t);
   }
+  drawFx(t);
   drawSceneLight(t);
+  drawSay(t); sayTick(t);
   drawParticles(dt);
   drawConfetti(dt, t);
   drawFloaters(t);

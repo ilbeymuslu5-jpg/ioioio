@@ -107,3 +107,5 @@ Telefon **dikey ve yatay** tutulabilir: her sahnenin yatay düzeni ayrıdır (ya
 - **Canlılık**: 2–5 sn'de bir düzensiz (bazen çift) göz kırpma, yaylanarak oturan kulak seğirmesi, son dokunulan yere bakan gözler ve onu gecikmeyle izleyen kafa.
 - **Işık**: fenerlerden masaya düşen titrek sıcak ışık, pencereden süzülen huzmeler, büyük kazançlarda dönen altın ışınlar ve parlama.
 - **Galibiyet serisi**: beceri oyunlarında (tavla, okey, pişti, batak, domino, mangala, 21) art arda kazanınca seri başına +%10 XP (en fazla +%50), HUD'da alev rozeti.
+- **3B kart ve taş uçuşu**: kartlar ve okey taşları kalkınca gölgeleri açılıp yumuşar, hafif büyürler, üstlerinden parlama geçer. Rakibin kapalı kartı uçarken dönerek açılır. İnişte toz halkası kalkar ve kart hafifçe oturur.
+- **Konuşan kediler**: masaya oturunca selam verirler. Kazanınca, kaybedince, taş yakalayınca ya da pişti olunca konuşma balonuyla (harf harf) tepki verirler. Sıran gelip 14 sn oynamazsan seni dürterler.
