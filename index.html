@@ -625,7 +625,7 @@ function floorShade(c, pts, cx, cy) {
 // kart/taş/pul altına bulanık gölge sprite'ı (önbellekli)
 const SHADOWS = new Map();
 // gölge: (x,y,w,h) dikdörtgenin altına, ofsetli ve bulanık — yerel koordinatlarda
-function shadowRect(x, y, w, h, r = 12, a = .55, off = 8, blur = 14) { const s = shadowSpr(120, 120, r * 120 / Math.max(1, Math.min(w, h)), 14), pad = 28, kx = w / 120, ky = h / 120, sb = blur / 14; ctx.save(); ctx.globalAlpha *= a; ctx.drawImage(s, x - pad * kx * sb + off * .6, y - pad * ky * sb + off, w + 2 * pad * kx * sb, h + 2 * pad * ky * sb); ctx.restore(); }
+function shadowRect(x, y, w, h, r = 12, a = .55, off = 8, blur = 14) { const s = shadowSpr(120, 120, Math.min(40, Math.round(r * 120 / Math.max(1, Math.min(w, h)) / 4) * 4), 14), pad = 28, kx = w / 120, ky = h / 120, sb = blur / 14; ctx.save(); ctx.globalAlpha *= a; ctx.drawImage(s, x - pad * kx * sb + off * .6, y - pad * ky * sb + off, w + 2 * pad * kx * sb, h + 2 * pad * ky * sb); ctx.restore(); }
 function shadowSpr(w, h, r, blur) {
   r = Math.round(r); const key = w + 'x' + h + 'r' + r + 'b' + blur; let k = SHADOWS.get(key); if (k) return k;
   const pad = blur * 2; k = makeCanvas(w + pad * 2, h + pad * 2); const c = k.getContext('2d'); c.shadowColor = 'rgba(0,0,0,1)'; c.shadowBlur = blur; c.shadowOffsetX = 2000; c.fillStyle = '#000';
@@ -658,6 +658,7 @@ function renderLayer(fn, blur, dim) {
   const k = makeCanvas((W + 2 * M) * R, (H + 2 * M) * R), c = k.getContext('2d');
   c.setTransform(R * S, 0, 0, R * S, R * (M + W / 2 - CAM0.x * S), R * (M + H / 2 - CAM0.y * S));
   fn(c);
+  if (QUAL === 'hi' && !dim && fn !== drawTable && fn !== drawBackground) bakeLightInto(c);
   if (QUAL === 'hi' && grainCv) { const tk = makeCanvas(k.width, k.height), tc = tk.getContext('2d'), gp = tc.createPattern(grainCv, 'repeat'); try { gp.setTransform(new DOMMatrix().scale(Math.max(1, R / 1.5))); } catch { } tc.fillStyle = gp; tc.fillRect(0, 0, tk.width, tk.height); tc.globalCompositeOperation = 'destination-in'; tc.drawImage(k, 0, 0); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'overlay'; c.globalAlpha = dim ? .18 : .26; c.drawImage(tk, 0, 0); c.restore(); tk.width = tk.height = 0; }
   if (dim) { c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(12,4,2,.58)'; c.fillRect(0, 0, k.width, k.height); c.globalCompositeOperation = 'source-over'; }
   if (blur && 'filter' in c) {
@@ -1046,22 +1047,14 @@ function drawLanterns(t) {
     ctx.restore();
   }
 }
-function drawSceneLight(t) {   // fenerlerin masaya düşen sıcak ışığı + pencereden süzülen ışık huzmeleri
-  if (QUAL !== 'hi' || scene === 'lobby') return;
-  ctx.save(); setWorld(.6); ctx.globalCompositeOperation = 'lighter';
-  for (const [x, ph, len] of [[215, 0, 430], [785, 1.7, 380]]) {
-    const th = Math.sin(t * .0011 + ph) * .05, fl = .8 + Math.sin(t * .013 + ph) * .1 + Math.sin(t * .031) * .06, lx = x - Math.sin(th) * (len + 130), ly = -420 + len + 130;
-    const g = ctx.createRadialGradient(lx, ly + 300, 30, lx, ly + 420, 1100); g.addColorStop(0, `rgba(255,170,80,${.11 * fl})`); g.addColorStop(.5, `rgba(255,140,60,${.04 * fl})`); g.addColorStop(1, 'rgba(255,140,60,0)');
-    ctx.fillStyle = g; ctx.fillRect(lx - 1200, ly - 400, 2400, 2400);
-  }
-  setWorld(1);
-  const v = visRect(200), sh = .5 + .5 * Math.sin(t / 2300);
-  for (const [x0, w0, k] of [[v.x0 + 60, 140, 0], [v.x0 + 260, 90, 1]]) {
-    const a = (.035 + .02 * Math.sin(t / 1700 + k * 2)) * (.7 + sh * .3), g = ctx.createLinearGradient(x0, v.y0, x0 + 700, v.y1); g.addColorStop(0, `rgba(255,236,190,${a})`); g.addColorStop(.7, `rgba(255,236,190,${a * .3})`); g.addColorStop(1, 'rgba(255,236,190,0)');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x0, v.y0); ctx.lineTo(x0 + w0, v.y0); ctx.lineTo(x0 + w0 + 900, v.y1); ctx.lineTo(x0 + 500, v.y1); ctx.closePath(); ctx.fill();
-  }
-  ctx.restore();
+// fenerlerin masaya düşen sıcak ışığı + pencereden süzülen huzmeler: masa katmanının içine bir kez pişirilir (kare başına maliyeti yok)
+function bakeLightInto(c) {
+  const v = visRect(200), vw = v.x1 - v.x0; c.save(); c.globalCompositeOperation = 'lighter';
+  for (const fx of [.22, .78]) { const lx = v.x0 + vw * fx, ly = v.y0 + 520, g = c.createRadialGradient(lx, ly, 30, lx, ly + 120, 1100); g.addColorStop(0, 'rgba(255,170,80,.11)'); g.addColorStop(.5, 'rgba(255,140,60,.04)'); g.addColorStop(1, 'rgba(255,140,60,0)'); c.fillStyle = g; c.fillRect(lx - 1200, ly - 700, 2400, 2400); }
+  for (const [x0, w0] of [[v.x0 + 60, 140], [v.x0 + 260, 90]]) { const a = .045, g = c.createLinearGradient(x0, v.y0, x0 + 700, v.y1); g.addColorStop(0, `rgba(255,236,190,${a})`); g.addColorStop(.7, `rgba(255,236,190,${a * .3})`); g.addColorStop(1, 'rgba(255,236,190,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(x0, v.y0); c.lineTo(x0 + w0, v.y0); c.lineTo(x0 + w0 + 900, v.y1); c.lineTo(x0 + 500, v.y1); c.closePath(); c.fill(); }
+  c.restore();
 }
+function drawSceneLight(t) { }
 function drawCat(t) {
   if (cat.show < .01) return;
   setWorld(.95);
@@ -1698,8 +1691,9 @@ function drawCard3(c, x, y, sc = 1, rot = 0, face = true, a = 1, lift = 0, flip 
   if (flip >= 0) { sx = Math.max(.04, Math.abs(Math.cos(flip * Math.PI))); fc = flip > .5 ? face : !face; }
   const spr = fc ? cardSprite(c.r + c.s, k => drawCardFace(k, c.r, c.s)) : cardSprite('back' + AV.back, drawCardBack), s2 = sc * (1 + lift * .12);
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = a;
-  shadowRect(-60 * s2 * sx + lift * 26 * sc, -85 * s2 + lift * 34 * sc, 120 * s2 * sx, 170 * s2, 12 * sc, .6 - lift * .28, (10 + lift * 26) * sc, (16 + lift * 30) * sc);
-  ctx.scale(sx, 1); ctx.drawImage(spr, -60 * s2, -85 * s2, 120 * s2, 170 * s2);
+  ctx.scale(sx, 1);
+  shadowRect(-60 * s2 + lift * 26 * sc, -85 * s2 + lift * 34 * sc, 120 * s2, 170 * s2, 12 * sc, .6 - lift * .28, (10 + lift * 26) * sc, (16 + lift * 30) * sc);
+  ctx.drawImage(spr, -60 * s2, -85 * s2, 120 * s2, 170 * s2);
   if (lift > .05 || flip >= 0) { const sh = flip >= 0 ? (1 - sx) * .5 : lift * .35, g = ctx.createLinearGradient(-60 * s2, -85 * s2, 60 * s2, 85 * s2), p = (performance.now() / 600) % 1;
     g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(clamp(p - .12, 0, 1), 'rgba(255,255,255,0)'); g.addColorStop(p, `rgba(255,250,230,${sh})`); g.addColorStop(clamp(p + .12, 0, 1), 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(-60 * s2, -85 * s2, 120 * s2, 170 * s2, 10 * s2); ctx.fill(); }
@@ -2120,7 +2114,8 @@ function drawKasket(c) {
   const cap = sub([[44, 76], [58, 42], [100, 26], [142, 36], [160, 64], [150, 80], [100, 74]], 10, true); wash(c, cap, '#6b5a48', 1.5); hatch(c, cap, .7, 6, INK, .25); ink(c, cap, true, 3);
   const brim = sub([[38, 74], [100, 72], [162, 78], [152, 94], [96, 88], [42, 88]], 10, true); wash(c, brim, '#4e4034', 1); ink(c, brim, true, 2.6);
 }
-function catBody(c, bd, body, fur, t, v) {   // kuyruk + hacimli gövde + patiler
+function catBody(c, bd, body, fur, t, v) { catTail(c, fur, t, v); catTorso(c, bd, body); }
+function catTail(c, fur, t, v) {
   // kuyruk zinciri: her boğum bir öncekini gecikmeyle izler; kökte kalın, uca doğru incelir, uç kıvrılır
   const tail = []; let x = 168, y = 296, a = -.15;
   for (let k = 0; k < 9; k++) { tail.push([x, y]); const ph = (t - k * 120) / 1000; a += -.1 - k * .05 + Math.sin(ph * 1.5 + v * 1.7) * (.03 + k * .03); x += Math.cos(a) * 19; y += Math.sin(a) * 19; }
@@ -2131,7 +2126,9 @@ function catBody(c, bd, body, fur, t, v) {   // kuyruk + hacimli gövde + patile
   c.strokeStyle = 'rgba(30,12,4,.28)'; c.lineWidth = 9; c.beginPath(); tail.forEach(([px, py], k) => k ? c.lineTo(px + 5, py + 4) : c.moveTo(px + 5, py + 4)); c.stroke();
   c.strokeStyle = 'rgba(255,248,230,.35)'; c.lineWidth = 4; c.beginPath(); tail.forEach(([px, py], k) => k ? c.lineTo(px - 4, py - 3) : c.moveTo(px - 4, py - 3)); c.stroke(); c.restore();
   ink(c, shape, true, 3, INK, .6);
-  { const br = 1 + Math.sin(t * .002 + v) * .014; c.save(); c.translate(100, 300); c.scale(1 / Math.sqrt(br), br); c.translate(-100, -300); }
+}
+function catTorso(c, bd, body) {
+  c.save();
   wash(c, bd, body, 2);
   c.save(); trace(c, bd, true, 0); c.clip();
   let g = c.createLinearGradient(-10, 0, 210, 0); g.addColorStop(0, 'rgba(255,235,200,.22)'); g.addColorStop(.45, 'rgba(255,235,200,0)'); g.addColorStop(1, 'rgba(20,6,0,.4)'); c.fillStyle = g; c.fillRect(-20, 150, 240, 160);
@@ -2160,7 +2157,7 @@ function catSay(kind, force) {
 function drawSay(t) {
   if (!SAY || scene === 'lobby' || scene === 'slot') return; const age = t - SAY.t0; if (age > SAY.dur) { SAY = null; return; }
   let sp = null; for (const k in catSpots) { const c = catSpots[k]; if (t - c.t < 120 && (!sp || c.sc > sp.sc)) sp = c; } if (!sp) return;
-  setWorld(.8); const v = visRect(0), n = Math.min(SAY.text.length, Math.floor(age / 28)), txt = SAY.text.slice(0, n), sc = easeOutBack(clamp(age / 260, 0, 1)), out = clamp((SAY.dur - age) / 250, 0, 1);
+  setWorld(.8); const v = visRect(-M / S - 10), n = Math.min(SAY.text.length, Math.floor(age / 28)), txt = SAY.text.slice(0, n), sc = easeOutBack(clamp(age / 260, 0, 1)), out = clamp((SAY.dur - age) / 250, 0, 1);
   const fs = Math.max(34, (BIGTXT ? 24 : 20) / S), lh = fs * 1.12; ctx.font = `700 ${fs}px "Caveat", cursive`; const words = SAY.text.split(' '), lines = []; let cur = '';
   for (const w of words) { const tt = cur ? cur + ' ' + w : w; if (ctx.measureText(tt).width > 300 * fs / 34 && cur) { lines.push(cur); cur = w; } else cur = tt; } lines.push(cur);
   const bw = Math.max(...lines.map(l => ctx.measureText(l).width)) + fs * 1.3, bh = lines.length * lh + fs * .75, side = sp.x + 90 * sp.sc + bw > v.x1 - 20 ? -1 : 1;
@@ -2197,18 +2194,35 @@ function catGaze(x, y, t, v) {   // son dokunulan yere bakar, yoksa ara ara etra
   else { const ph = Math.floor((t + v * 1300) / 2200); CATGAZE.x = [0, -.8, 0, .8, .3][ph % 5]; CATGAZE.y = [.2, .3, .9, .2, -.3][ph % 5]; }
 }
 function catGlow(x, y, sc, t) {   // arkada sıcak lamba ışığı
-  if (QUAL !== 'hi') return; ctx.save(); const r = 260, g = ctx.createRadialGradient(100, 90, 10, 100, 110, r); g.addColorStop(0, `rgba(255,200,120,${.16 + Math.sin(t / 700) * .03})`); g.addColorStop(1, 'rgba(255,200,120,0)'); ctx.fillStyle = g; ctx.fillRect(100 - r, 110 - r, r * 2, r * 2); ctx.restore();
+  if (QUAL !== 'hi') return;
+  if (!glowCv) { glowCv = makeCanvas(128, 128); const c = glowCv.getContext('2d'), g = c.createRadialGradient(64, 60, 3, 64, 64, 64); g.addColorStop(0, 'rgba(255,200,120,1)'); g.addColorStop(1, 'rgba(255,200,120,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); }
+  ctx.save(); ctx.globalAlpha *= .16 + Math.sin(t / 700) * .03; ctx.drawImage(glowCv, 100 - 260, 110 - 260, 520, 520); ctx.restore();
 }
+// ---------- kedi sprite önbelleği: kafa ve gövde her karede baştan çizilmez ----------
+const CATSPR = new Map();
+function catPx() { const m = ctx.getTransform(); return Math.max(.5, Math.round(Math.hypot(m.a, m.b) * 4) / 4); }
+function catSprite(key, px, box, draw) {
+  key += '|' + px + '|' + QUAL; let e = CATSPR.get(key); if (e) { CATSPR.delete(key); CATSPR.set(key, e); return e; }
+  const [x0, y0, w, h] = box, cv2 = makeCanvas(Math.ceil(w * px), Math.ceil(h * px)), c = cv2.getContext('2d'); c.scale(px, px); c.translate(-x0, -y0);
+  const o = BOIL; BOIL = 0; draw(c); BOIL = o; e = { cv: cv2, box }; CATSPR.set(key, e); if (CATSPR.size > 64) CATSPR.delete(CATSPR.keys().next().value); return e;
+}
+const blitSpr = e => { const [x0, y0, w, h] = e.box; ctx.drawImage(e.cv, x0, y0, w, h); };
+const HEADBOX = [-40, -70, 280, 290], TORSOBOX = [-24, 140, 248, 182];
+const q = (v, k) => Math.round(v / k) * k;
+let glowCv = null;
 function drawCatAt(x, y, sc, rot, v, hat, t, happy, body = '#7a1e28') {
   setWorld(.8); ctx.save(); ctx.translate(x, y - (happy ? Math.abs(Math.sin(t / 170)) * 16 * sc : 0)); ctx.rotate(rot + (happy ? Math.sin(t / 170) * .04 : 0)); ctx.scale(sc, sc); ctx.translate(-100, -120);
-  seed(32 + v); const bd = sub([[52, 160], [148, 160], [210, 300], [-10, 300]], 14, true), fur = (CATV[v] || CATV[0]).p;
-  catGlow(x, y, sc, t); catBody(ctx, bd, body, fur, t, v);
-  ink(ctx, [[60, 162], [100, 205], [140, 162]], false, 4, '#d9a441', 1);
-  catPaws(ctx, '#fbf8f2');
+  const fur = (CATV[v] || CATV[0]).p, px = catPx();
+  catGlow(x, y, sc, t); catTail(ctx, fur, t, v);
+  { const br = 1 + Math.sin(t * .002 + v) * .014; ctx.save(); ctx.translate(100, 300); ctx.scale(1 / Math.sqrt(br), br); ctx.translate(-100, -300);
+    blitSpr(catSprite('t' + v + body, px, TORSOBOX, c => { seed(32 + v); const bd = sub([[52, 160], [148, 160], [210, 300], [-10, 300]], 14, true); catTorso(c, bd, body); ink(c, [[60, 162], [100, 205], [140, 162]], false, 4, '#d9a441', 1); catPaws(c, '#fbf8f2'); }));
+    ctx.restore(); }
   catSpots['c' + v] = { x, y, sc, t };
   catGaze(x, y, t, v); catEars(t, v, happy);
   { const hx = catHead('c' + v, CATGAZE.x), br = Math.sin(t * .002 + v - .6) * 1.6; ctx.save(); ctx.translate(100 + hx * 5, 170 - br); ctx.rotate(hx * .07); ctx.translate(-100, -170);
-    drawKedi(ctx, catBlink(t, v), happy, v); if (hat) drawHat(ctx, hat); ctx.restore(); }
+    const bl = catBlink(t, v), gx = q(CATGAZE.x, .5), gy = q(CATGAZE.y, .5), el = q(CATPOSE.earL, .06), er = q(CATPOSE.earR, .06);
+    blitSpr(catSprite(['h', v, hat, bl ? 1 : 0, happy ? 1 : 0, gx, gy, el, er].join(','), px, HEADBOX, c => { CATGAZE.x = gx; CATGAZE.y = gy; CATPOSE.earL = el; CATPOSE.earR = er; drawKedi(c, bl, happy, v); if (hat) drawHat(c, hat); }));
+    ctx.restore(); }
   CATGAZE.x = CATGAZE.y = 0; CATPOSE.earL = CATPOSE.earR = 0;
   ctx.restore();
 }
@@ -2928,9 +2942,9 @@ function drawAcc(c, a) {
 }
 function catCfg(av) { const f = FURS[av.fur] || FURS[0]; return { p: f.p, p2: f.p2, stripes: f.stripes, b: f.b, dark: f.dark, e: EYES[av.eye] || EYES[0] }; }
 // 0..200 x 0..300 kutusunda tam avatar (gövde + baş)
-function drawAvatar(c, av, blink = false, happy = false) {
+function drawAvatar(c, av, blink = false, happy = false, tFix) {
   seed(940 + (av.robe || 0));
-  const bd = sub([[52, 160], [148, 160], [210, 300], [-10, 300]], 14, true), cf = catCfg(av), tt = performance.now(); catBody(c, bd, ROBES[av.robe] || ROBES[0], cf.p || cf.b || '#fbf8f2', tt, (av.robe || 0) + 3);
+  const bd = sub([[52, 160], [148, 160], [210, 300], [-10, 300]], 14, true), cf = catCfg(av), tt = tFix != null ? tFix : performance.now(); catBody(c, bd, ROBES[av.robe] || ROBES[0], cf.p || cf.b || '#fbf8f2', tt, (av.robe || 0) + 3);
   if (av.kostum && av.kostum !== 'none') drawKostum(c, av.kostum); else ink(c, [[60, 162], [100, 205], [140, 162]], false, 4, '#d9a441', 1);
   catPaws(c, cf.b || '#fbf8f2');
   drawKedi(c, blink, happy, cf);
@@ -3245,7 +3259,10 @@ async function mpLeave() {
 // ---------- avatar çizimi (dünya koordinatında) ----------
 function drawAvatarAt(x, y, sc, av, t, happy, rot = 0) {
   if (!av) return; setWorld(.8); ctx.save(); ctx.translate(x, y - (happy ? Math.abs(Math.sin(t / 170)) * 16 * sc : 0)); ctx.rotate((rot || 0) + (happy ? Math.sin(t / 170) * .04 : 0)); ctx.scale(sc, sc); ctx.translate(-100, -120);
-  const o = BOIL, vv = Math.abs(Math.round(x)) % 7; catGaze(x, y, t, vv); catEars(t, vv, happy); drawAvatar(ctx, av, catBlink(t, vv + .5), happy); CATGAZE.x = CATGAZE.y = 0; CATPOSE.earL = CATPOSE.earR = 0; BOIL = o; ctx.restore(); setWorld(1);
+  const vv = Math.abs(Math.round(x)) % 7; catGaze(x, y, t, vv); catEars(t, vv, happy);
+  const bl = catBlink(t, vv + .5), gx = q(CATGAZE.x, .5), gy = q(CATGAZE.y, .5), el = q(CATPOSE.earL, .06), er = q(CATPOSE.earR, .06);
+  blitSpr(catSprite(['a', JSON.stringify(av), bl ? 1 : 0, happy ? 1 : 0, gx, gy, el, er].join(','), catPx(), [-40, -70, 300, 400], c => { CATGAZE.x = gx; CATGAZE.y = gy; CATPOSE.earL = el; CATPOSE.earR = er; drawAvatar(c, av, bl, happy, 1000); }));
+  CATGAZE.x = CATGAZE.y = 0; CATPOSE.earL = CATPOSE.earR = 0; ctx.restore(); setWorld(1);
 }
 const miniCache = new Map();
 function drawAvatarMini(x, y, size, av) {
@@ -5878,6 +5895,7 @@ fontsReady.catch(() => {}).then(() => {
 });
 // test kancası
 window.__withCtx = (c, f) => { const o = ctx; ctx = c; NOWORLD = true; try { f({ drawCatAt, drawAvatarAt, tap: v => { lastTap = v; } }); } finally { ctx = o; NOWORLD = false; } };
+window.__shadowN = () => SHADOWS.size;
 window.__iconURL = iconURL; window.__btScreen = (i, n) => { const q = btHandPos(i, n); return toScreen(q.x, q.y); }; window.__bjScreen = k => { const b = BJB[k]; return toScreen(b.x, b.y); }; window.__dmScreen = (i) => { const h = dm.hands[dm.me]; const q = dmHandPos(i, h.length); return toScreen(q.x, q.y); }; window.__dmEndScreen = side => { const tg = dmEndTargets(dmLayout()).find(x => x.side === side) || dmEndTargets(dmLayout())[0]; return toScreen(tg.x, tg.y); }; window.__dmBtn = k => { DML(); const b = DMB[k]; return toScreen(b.x, b.y); }; window.__okScreen = i => { const q = slotPos(i); return toScreen(q.x, q.y); }; window.__openBP = openBetPicker; window.__nazar = { get SEASON() { return SEASON; }, seasonAddXP, yolClaim, yolTier, activeSet, dmLayout, dmEndTargets, dmFitsSide, dmAutoPlay, dm, dmStart, dmPlace, dmCan, dmEnds, dmFits, dmDown, showProfile, giftSend, yr, yrStart, yrNewOdds, ITEMS, tvEndT: w => tvEnd(w), tb, tbStart, tbCard, tbDraw, tbOver, get betIdx() { return betIdx; }, betKey, addXP, inviteSend, inviteRecv, get peers() { return MP.peers; }, set peers(v) { MP.peers = v; }, WEEK: () => WEEK, weekPrize, weekRoll, setWEEK: w => { WEEK = w; }, btAIAct, setAV, KZ, kzBuy, kzReveal, kzNew, bt, btStart, btBidAct, btSetTrump, btPlay, btLegal, btAICard, btAIBid, btEstimate, ACHS: () => ACHS, EXT: () => EXT, extEvent, achCheck, mpWatch, teaSend, spect, setDiff: k => { DIFF = k; }, seatSub, ps, bb, rl, psPlay, psAIChoice, psStart, bbStart, bbRoll, rlPlace, rlSpin, openChest, questsToday, get XP() { return XP; }, get STATS() { return STATS; }, rlPayout, bjSplit, bjCanSplit, okAutoPlay, tvAutoPlay, emoSend, get emoToasts() { return emoToasts; }, cloudSave, mpTurnWatch, mpQuick, pickMode, get LOBBYMODE() { return LOBBYMODE; }, get scene() { return scene; }, bj, tv, ok, MP, giveItem, tvRoll, tvOptions, tvPlayerMove, okTake, okDiscard, okHand, bjoAct, bjoDeal, mpCreate, mpJoin, mpLeave, tvStart, okStart, openSheet, get INV() { return INV; }, get AV() { return AV; },  go, toWorld, bjDeal, get trans() { return trans; }, get state() { return state; }, get balance() { return balance; }, spin: () => pullLever(), force: (fn) => { const o = Math.random; Math.random = fn; setTimeout(() => Math.random = o, 30); } };
 })();
 </script>
